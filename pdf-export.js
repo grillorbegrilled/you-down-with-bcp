@@ -788,62 +788,136 @@
 
   async function imposeOctavo(sourcePdf) {
   const L = global.PDFLib;
-  if (!L) throw new Error('pdf-lib.min.js is not loaded');
 
-  const src = sourcePdf instanceof Uint8Array
-    ? await L.PDFDocument.load(sourcePdf)
-    : sourcePdf;
+  if (!L) {
+    throw new Error('pdf-lib.min.js is not loaded');
+  }
 
-  if (!src || typeof src.getPageCount !== 'function') {
-    throw new Error('imposeOctavo expects PDF bytes or a PDFDocument');
+  const src = sourcePdf && typeof sourcePdf.getPageCount === 'function'
+    ? sourcePdf
+    : await L.PDFDocument.load(sourcePdf);
+
+  const sourcePages = src.getPages();
+  const sourcePageCount = sourcePages.length;
+
+  if (sourcePageCount === 0) {
+    throw new Error('The source PDF contains no pages');
   }
 
   const out = await L.PDFDocument.create();
-  const count = src.getPageCount();
-  const signatureCount = Math.ceil(count / 16);
 
   const letterW = 8.5 * 72;
   const letterH = 11 * 72;
+
   const cellW = letterW / 2;
   const cellH = letterH / 4;
-  const tinyW = 2.75 * 72;
-  const tinyH = 4.25 * 72;
 
+  // Finished octavo page: 2.75 × 4.25 inches.
+  const pageW = 2.75 * 72;
+  const pageH = 4.25 * 72;
+
+  /*
+   * Each array represents one side of a physical sheet.
+   * Rows are read from top to bottom; columns from left to right.
+   */
   const OCTAVO_SHEETS = [
-    [[8, 1], [9, 16], [12, 13], [5, 4]],
-    [[2, 7], [15, 10], [14, 11], [3, 6]]
+    [
+      [8, 1],
+      [9, 16],
+      [12, 13],
+      [5, 4]
+    ],
+    [
+      [2, 7],
+      [15, 10],
+      [14, 11],
+      [3, 6]
+    ]
   ];
 
-  for (let sig = 0; sig < signatureCount; sig++) {
-    const first = sig * 16;
+  // Embed every source page once, preserving its contents.
+  const embeddedPages = await out.embedPages(sourcePages);
+
+  const signatureCount = Math.ceil(sourcePageCount / 16);
+
+  for (let signature = 0; signature < signatureCount; signature++) {
+    const signatureStart = signature * 16;
 
     for (const sheet of OCTAVO_SHEETS) {
-      const page = out.addPage([letterW, letterH]);
+      const imposedPage = out.addPage([letterW, letterH]);
 
       for (let row = 0; row < 4; row++) {
         for (let col = 0; col < 2; col++) {
           const pageNumber = sheet[row][col];
-          const sourceIndex = first + pageNumber - 1;
+          const sourceIndex = signatureStart + pageNumber - 1;
 
-          if (sourceIndex >= count) continue;
+          // Leave missing pages blank in the final incomplete signature.
+          if (sourceIndex >= sourcePageCount) continue;
 
-          const [copiedPage] = await out.copyPages(src, [sourceIndex]);
-          const embeddedPage = await out.embedPage(copiedPage);
+          const embedded = embeddedPages[sourceIndex];
 
-          const x = col * cellW;
-          const y = letterH - (row + 1) * cellH;
+          /*
+           * Fit the source page inside its cell without cropping or
+           * distorting it. For the expected 2.75 × 4.25 page size,
+           * this fills the cell exactly after rotation.
+           */
+          const scale = Math.min(
+            cellH / embedded.width,
+            cellW / embedded.height
+          );
 
-          page.drawPage(embeddedPage, {
-            x: x + cellW / 2 - tinyW / 2,
-            y: y + cellH / 2 - tinyH / 2,
-            width: tinyW,
-            height: tinyH,
-            rotate: L.degrees(col === 0 ? 90 : -90)
+          const drawW = embedded.width * scale;
+          const drawH = embedded.height * scale;
+
+          // Cell origin, measured from the bottom-left of letter paper.
+          const cellX = col * cellW;
+          const cellY = letterH - (row + 1) * cellH;
+
+          // Center the rotated page's bounding box inside the cell.
+          const rotatedW = drawH;
+          const rotatedH = drawW;
+
+          const x0 = cellX + (cellW - rotatedW) / 2;
+          const y0 = cellY + (cellH - rotatedH) / 2;
+
+          /*
+           * pdf-lib rotates around the translated origin.
+           *
+           * -90° maps the source page's top edge toward the right.
+           * +90° maps the source page's top edge toward the left.
+           *
+           * Therefore:
+           *   left column  -> -90° (top edge toward centerline)
+           *   right column -> +90° (top edge toward centerline)
+           *
+           * Compensate for the rotated bounding box in x/y so the
+           * entire page remains inside its intended cell.
+           */
+          const rotate = col === 0
+            ? L.degrees(-90)
+            : L.degrees(90);
+
+          const x = col === 0
+            ? x0
+            : x0 + rotatedW;
+
+          const y = col === 0
+            ? y0 + rotatedH
+            : y0;
+
+          imposedPage.drawPage(embedded, {
+            x,
+            y,
+            width: drawW,
+            height: drawH,
+            rotate
           });
         }
       }
     }
   }
+
+  //out.setTitle('Octavo Imposition');
 
   return out;
 }
