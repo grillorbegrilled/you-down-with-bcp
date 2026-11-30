@@ -786,15 +786,7 @@
     }
   }
 
-  document.addEventListener('DOMContentLoaded', () => {
-    const b = document.querySelector(CFG.buttonSelector);
-    if (b) b.addEventListener('click', exportPDF);
-  });
-
-  global.PagedPDF = { exportPDF: exportPDF, prepare: prepare, renderPDF: renderPDF, woffToSfnt: woffToSfnt, patchFullEmbed: patchFullEmbed, paginate: paginate, config: CFG };
-})(window);
-
-async function imposeOctavo(sourcePdf) {
+  async function imposeOctavo(sourcePdf) {
   const L = global.PDFLib;
   if (!L) throw new Error('pdf-lib.min.js is not loaded');
 
@@ -884,3 +876,12 @@ async function exportOctavoPDF() {
     busy = false;
   }
 }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('savePdf').addEventListener('click', exportPDF);
+    document.getElementById('saveOctavoPdf').addEventListener('click', exportOctavoPDF);
+    
+  });
+
+  global.PagedPDF = { exportPDF: exportPDF, prepare: prepare, renderPDF: renderPDF, woffToSfnt: woffToSfnt, patchFullEmbed: patchFullEmbed, paginate: paginate, config: CFG };
+})(window);
