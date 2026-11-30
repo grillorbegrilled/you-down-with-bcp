@@ -793,3 +793,94 @@
 
   global.PagedPDF = { exportPDF: exportPDF, prepare: prepare, renderPDF: renderPDF, woffToSfnt: woffToSfnt, patchFullEmbed: patchFullEmbed, paginate: paginate, config: CFG };
 })(window);
+
+async function imposeOctavo(sourcePdf) {
+  const L = global.PDFLib;
+  if (!L) throw new Error('pdf-lib.min.js is not loaded');
+
+  const src = sourcePdf instanceof Uint8Array
+    ? await L.PDFDocument.load(sourcePdf)
+    : sourcePdf;
+
+  if (!src || typeof src.getPageCount !== 'function') {
+    throw new Error('imposeOctavo expects PDF bytes or a PDFDocument');
+  }
+
+  const out = await L.PDFDocument.create();
+  const count = src.getPageCount();
+  const signatureCount = Math.ceil(count / 16);
+
+  const letterW = 8.5 * 72;
+  const letterH = 11 * 72;
+  const cellW = letterW / 2;
+  const cellH = letterH / 4;
+  const tinyW = 2.75 * 72;
+  const tinyH = 4.25 * 72;
+
+  const OCTAVO_SHEETS = [
+    [[8, 1], [9, 16], [12, 13], [5, 4]],
+    [[2, 7], [15, 10], [14, 11], [3, 6]]
+  ];
+
+  for (let sig = 0; sig < signatureCount; sig++) {
+    const first = sig * 16;
+
+    for (const sheet of OCTAVO_SHEETS) {
+      const page = out.addPage([letterW, letterH]);
+
+      for (let row = 0; row < 4; row++) {
+        for (let col = 0; col < 2; col++) {
+          const pageNumber = sheet[row][col];
+          const sourceIndex = first + pageNumber - 1;
+
+          if (sourceIndex >= count) continue;
+
+          const [copiedPage] = await out.copyPages(src, [sourceIndex]);
+          const embeddedPage = await out.embedPage(copiedPage);
+
+          const x = col * cellW;
+          const y = letterH - (row + 1) * cellH;
+
+          page.drawPage(embeddedPage, {
+            x: x + cellW / 2 - tinyW / 2,
+            y: y + cellH / 2 - tinyH / 2,
+            width: tinyW,
+            height: tinyH,
+            rotate: L.degrees(col === 0 ? 90 : -90)
+          });
+        }
+      }
+    }
+  }
+
+  return out;
+}
+
+async function exportOctavoPDF() {
+  if (busy) return;
+  busy = true;
+
+  try {
+    const r = await prepare({ measurable: true });
+    const source = await renderPDF(r.root, r.geom);
+    const imposed = await imposeOctavo(source);
+
+    imposed.setTitle(
+      fileName().replace(/\.pdf$/, '') + ' — Octavo'
+    );
+
+    download(
+      await imposed.save(),
+      fileName().replace(/\.pdf$/, '') + '-octavo.pdf'
+    );
+
+    removeRoot();
+    removeStyle();
+    busy = false;
+  } catch (err) {
+    console.error('pdf-export octavo:', err);
+    removeRoot();
+    removeStyle();
+    busy = false;
+  }
+}
