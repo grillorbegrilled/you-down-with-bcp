@@ -109,23 +109,24 @@
 </head>
 <body>
     <input type="text" id="pages" value="mag A1 A2 A3 A4 Andrew Thomas"></input><button onclick="generatePages()">Generate Pages</button>
-        <div class="content" id="content">
-              <h1 id="nameOfTheDay"></h1>
-              <img id="euchMarg" class="centerMarg">
-              <div id="canticle"></div>
-              <p name="c" class="dropcap"></p>
-              <h2 name="e_cit"></h2>
-              <p name="e_txt"></p>
-              <h2 name="g_cit"></h2>
-              <p name="g_txt"></p>
-              <h2 hidden>The Preface</h2>
-              <div id="preface"></div>
-              <div id="additional-prayers"></div>
-              <!--<p id="lessons">Lorem ipsum 3:29ff Adminimveniam 14:1-11</p>
-              <h2 id="hymn-title">A Hymn</h2>
-              <div id="hymn"></div>-->
-        </div>
-<script src="pdf-export.js"></script>
-<button id="savePdf" type="button">Save PDF</button>   <!-- in <body>, after .content div -->
+    <div class="content" id="content">
+        <h1 id="nameOfTheDay"></h1>
+        <img id="euchMarg" class="centerMarg">
+        <div id="canticle"></div>
+        <p name="c" class="dropcap"></p>
+        <h2 name="e_cit"></h2>
+        <p name="e_txt"></p>
+        <h2 name="g_cit"></h2>
+        <p name="g_txt"></p>
+        <h2 hidden>The Preface</h2>
+        <div id="preface"></div>
+        <div id="additional-prayers"></div>
+        <!--<p id="lessons">Lorem ipsum 3:29ff Adminimveniam 14:1-11</p>
+        <h2 id="hymn-title">A Hymn</h2>
+        <div id="hymn"></div>-->
+    </div>
+    <script src="pdf-export.js"></script>
+    <button id="savePdf" type="button">Save PDF</button>   <!-- in <body>, after .content div -->
+    <button id="saveOctavoPdf" type="button">Save Octavo PDF</button>
 </body>
 </html>
