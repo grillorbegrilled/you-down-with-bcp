@@ -52,6 +52,15 @@
             await typesetText();
         };
 
+        async function getPrettyCanticle(lit) {
+                const response = await fetch("prettyCanticles.json");
+                if (!response.ok) {
+                    throw new Error("Network response was not ok");
+                }
+                const data = await response.json();
+                return data[lit] ?? "";
+        }
+
         async function getWeekHtml(lit, week) {
             const details = await getProper2(lit);
             var retval = `<img id="euchMarg" class="centerMarg">
@@ -78,17 +87,7 @@
             var html = "";
 
             for (const p of pages) {
-                if (p === "mag") html += `<p class='blackletterHymn'>
-                    <span class='bigBlue'>M</span>y soul doth magnify the Lord, and my spirit hath rejoiced in God my Saviour.
-                    <span class='bigBlue'>F</span>or he hath regarded the lowliness of his handmaiden.
-                    <span class='bigBlue'>F</span>or behold, from henceforth all generations shall call me blessed.
-                    <span class='bigBlue'>F</span>or he that is mighty hath magnified me; and holy is his Name.
-                    <span class='bigBlue'>A</span>nd his mercy is on them that fear him throughout all generations.
-                    <span class='bigBlue'>H</span>e hath showed strength with his arm; he hath scattered the proud in the imagination of their hearts.
-                    <span class='bigBlue'>H</span>e hath put down the mighty from their seat, and hath exalted the humble and meek.
-                    <span class='bigBlue'>H</span>e hath filled the hungry with good things; and the rich he hath sent empty away.
-                    <span class='bigBlue'>H</span>e remembering his mercy hath holpen his servant Israel; as he promised to our forefathers, Abraham and his seed, for ever.</p>`;
-                else if (p === "blank") html += "<div class='blankPage'></div>";
+                if (p === "blank") html += "<div class='blankPage'></div>";
                 else if (p === "pb" ) html += "<div class='pb'></div>";
                 else if (p === "o") html += `<h1>Sentences</h1>
                     <p class='dropcap'>Prepare ye the way of the Lord, make straight in the desert a highway for our God.<i>⸺Isaiah 40:3</i><br>
@@ -98,7 +97,7 @@
                     <h1>Antiphon</h1>
                     <p><b><i>Sunday.</i></b> Our King and Saviour draweth nigh * O come, let us adore him.</p>
                     <div class='pb'></div>`;
-                else html += await getWeekHtml(p, "A1");
+                else html += await getPrettyCanticle(p) || await getWeekHtml(p, "A1");
             }
 
             document.getElementById('content').innerHTML = html;
