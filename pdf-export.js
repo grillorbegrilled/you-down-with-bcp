@@ -14,6 +14,9 @@
  * never re-flowed. Orphans/widows are enforced per paragraph. Headings are kept with the
  * text that follows. Drop-cap paragraphs never split inside the cap's lines.
  *
+ * Octavo imposition: PagedPDF.exportImposedPDF() (button #saveImposedPdf) lays the same tiny
+ * pages onto 8.5x11in sheets, 8 per side, 16 per signature, no margins and no scaling.
+ *
  * Non-kp blocks (headings, images, unjustified paragraphs) are treated as unbreakable.
  * Drawn: text (font, size, colour, text-transform, kerning-free ligature/feature support
  * via fontkit) and <img>. Not drawn: borders, backgrounds, rules.
@@ -24,6 +27,7 @@
   const CFG = {
     contentSelector: '.content',
     buttonSelector: '#savePdf',
+    imposeButtonSelector: '#saveImposedPdf',   // octavo-imposed 8.5x11 export, optional
     breakSelector: '.pb',   // element that forces a new page (e.g. <div class="pb"></div>)
     orphans: 2,          // min lines of a paragraph left at the bottom of a page
     widows: 2,           // min lines of a paragraph carried to the top of the next page
@@ -558,7 +562,36 @@
     return font;
   }
 
-  async function renderPDF(root, geom) {
+  /* ---------------------------------------------------------------- *
+   * Octavo imposition (pure: page count -> sheets)
+   * ---------------------------------------------------------------- */
+
+  const SHEET_W = 8.5 * 72, SHEET_H = 11 * 72;   // US Letter, portrait, in pt
+  const SIG = 16;                                // tiny pages per signature
+  // Page numbers within one signature, [row][col], rows top to bottom, viewed in portrait.
+  // Duplex, flip on long edge: back's left column sits behind front's right column.
+  const OCTAVO = [
+    [[8, 1], [9, 16], [12, 13], [5, 4]],         // front of sheet
+    [[2, 7], [15, 10], [14, 11], [3, 6]]         // back of sheet
+  ];
+
+  // total tiny pages -> array of sheet sides, each [4 rows][2 cols] of 0-based page index,
+  // or null for an empty slot. Two sides per signature; last signature padded with empties.
+  function imposePlan(total) {
+    const sigs = Math.max(1, Math.ceil(total / SIG));
+    const sides = [];
+    for (let s = 0; s < sigs; s++) {
+      for (const side of OCTAVO) {
+        sides.push(side.map(row => row.map(p => {
+          const n = s * SIG + p;
+          return n <= total ? n - 1 : null;
+        })));
+      }
+    }
+    return sides;
+  }
+
+  async function renderPDF(root, geom, layout) {
     const L = global.PDFLib;
     if (!L) throw new Error('pdf-lib.min.js is not loaded');
     if (!global.fontkit) throw new Error('fontkit.umd.min.js is not loaded');
@@ -668,8 +701,9 @@
 
     const wpt = geom.w * PX2PT, hpt = geom.h * PX2PT;
 
-    for (const pageEl of Array.from(root.querySelectorAll('.pf-page'))) {
-      const page = pdf.addPage([wpt, hpt]);
+    // Draw one tiny page onto `page` in the tiny page's own coordinates (origin bottom-left).
+    // For imposition the caller sets a transform first, so nothing here knows about sheets.
+    async function drawPageEl(page, pageEl) {
       const pr = pageEl.getBoundingClientRect();
 
       // ---- text
@@ -726,13 +760,47 @@
         } catch (e) { warnOnce('image skipped: ' + e.message); }
       }
     }
+
+    const pageEls = Array.from(root.querySelectorAll('.pf-page'));
+
+    if (layout === 'octavo') {
+      // Tiny pages lie on their side: cell is hpt wide x wpt tall, 2 cols x 4 rows = sheet.
+      const cellW = hpt, cellH = wpt;
+      if (Math.abs(2 * cellW - SHEET_W) > 0.5 || Math.abs(4 * cellH - SHEET_H) > 0.5) {
+        throw new Error('octavo imposition needs 2.75in x 4.25in pages, got ' +
+          (wpt / 72).toFixed(3) + 'in x ' + (hpt / 72).toFixed(3) + 'in');
+      }
+      for (const grid of imposePlan(pageEls.length)) {
+        const sheet = pdf.addPage([SHEET_W, SHEET_H]);
+        for (let r = 0; r < 4; r++) {
+          for (let c = 0; c < 2; c++) {
+            const idx = grid[r][c];
+            if (idx === null) continue;                       // empty slot in last signature
+            const x0 = c * cellW, yTop = SHEET_H - r * cellH;
+            // Top edge of the tiny page faces the sheet's vertical centerline:
+            // left column rotated 90deg clockwise, right column 90deg counter-clockwise.
+            // matrix [a b c d e f]: x = a*u + c*v + e, y = b*u + d*v + f
+            const m = c === 0
+              ? L.concatTransformationMatrix(0, -1, 1, 0, x0, yTop)
+              : L.concatTransformationMatrix(0, 1, -1, 0, x0 + cellW, yTop - cellH);
+            sheet.pushOperators(L.pushGraphicsState(), m);
+            await drawPageEl(sheet, pageEls[idx]);
+            sheet.pushOperators(L.popGraphicsState());
+          }
+        }
+      }
+    } else {
+      for (const pageEl of pageEls) {
+        await drawPageEl(pdf.addPage([wpt, hpt]), pageEl);
+      }
+    }
     return pdf;
   }
 
-  function fileName() {
+  function fileName(suffix) {
     const t = CFG.titleFrom && document.querySelector(CFG.titleFrom);
     const base = (t && t.textContent.trim()) || document.title || 'document';
-    return base.replace(/[\\/:*?"<>|]+/g, '-').trim() + '.pdf';
+    return base.replace(/[\\/:*?"<>|]+/g, '-').trim() + (suffix || '') + '.pdf';
   }
 
   function download(bytes, name) {
@@ -764,19 +832,26 @@
     }
   }
 
-  async function exportPDF() {
+  // layout: undefined = one tiny page per PDF page, 'octavo' = imposed on 8.5x11 sheets
+  async function runExport(layout) {
     if (busy) return;
     busy = true;
-    if (CFG.mode === 'print') return printRoute();
+    if (CFG.mode === 'print' && !layout) return printRoute();
+    const name = fileName(layout === 'octavo' ? ' (octavo)' : '');
     try {
       const r = await prepare({ measurable: true });
-      const pdf = await renderPDF(r.root, r.geom);
-      pdf.setTitle(fileName().replace(/\.pdf$/, ''));
-      download(await pdf.save(), fileName());
+      const pdf = await renderPDF(r.root, r.geom, layout);
+      pdf.setTitle(name.replace(/\.pdf$/, ''));
+      download(await pdf.save(), name);
       removeRoot(); removeStyle(); busy = false;
     } catch (err) {
       console.error('pdf-export:', err);
       removeRoot(); removeStyle();
+      if (layout) {                       // print dialog cannot impose, so no fallback
+        alert('Imposed PDF failed: ' + err.message);
+        busy = false;
+        return;
+      }
       if (CFG.fallbackToPrint &&
           confirm('Direct PDF failed: ' + err.message + '\n\nOpen the print dialog instead? ' +
                   '(Some browsers ignore the page size there.)')) {
@@ -786,176 +861,15 @@
     }
   }
 
-  async function imposeOctavo(sourcePdf) {
-  const L = global.PDFLib;
-
-  if (!L) {
-    throw new Error('pdf-lib.min.js is not loaded');
-  }
-
-  const src = sourcePdf && typeof sourcePdf.getPageCount === 'function'
-    ? sourcePdf
-    : await L.PDFDocument.load(sourcePdf);
-
-  const sourcePages = src.getPages();
-  const sourcePageCount = sourcePages.length;
-
-  if (sourcePageCount === 0) {
-    throw new Error('The source PDF contains no pages');
-  }
-
-  const out = await L.PDFDocument.create();
-
-  const letterW = 8.5 * 72;
-  const letterH = 11 * 72;
-
-  const cellW = letterW / 2;
-  const cellH = letterH / 4;
-
-  // Finished octavo page: 2.75 × 4.25 inches.
-  const pageW = 2.75 * 72;
-  const pageH = 4.25 * 72;
-
-  /*
-   * Each array represents one side of a physical sheet.
-   * Rows are read from top to bottom; columns from left to right.
-   */
-  const OCTAVO_SHEETS = [
-    [
-      [8, 1],
-      [9, 16],
-      [12, 13],
-      [5, 4]
-    ],
-    [
-      [2, 7],
-      [15, 10],
-      [14, 11],
-      [3, 6]
-    ]
-  ];
-
-  // Embed every source page once, preserving its contents.
-  const embeddedPages = await out.embedPages(sourcePages);
-
-  const signatureCount = Math.ceil(sourcePageCount / 16);
-
-  for (let signature = 0; signature < signatureCount; signature++) {
-    const signatureStart = signature * 16;
-
-    for (const sheet of OCTAVO_SHEETS) {
-      const imposedPage = out.addPage([letterW, letterH]);
-
-      for (let row = 0; row < 4; row++) {
-        for (let col = 0; col < 2; col++) {
-          const pageNumber = sheet[row][col];
-          const sourceIndex = signatureStart + pageNumber - 1;
-
-          // Leave missing pages blank in the final incomplete signature.
-          if (sourceIndex >= sourcePageCount) continue;
-
-          const embedded = embeddedPages[sourceIndex];
-
-          /*
-           * Fit the source page inside its cell without cropping or
-           * distorting it. For the expected 2.75 × 4.25 page size,
-           * this fills the cell exactly after rotation.
-           */
-          const scale = Math.min(
-            cellH / embedded.width,
-            cellW / embedded.height
-          );
-
-          const drawW = embedded.width * scale;
-          const drawH = embedded.height * scale;
-
-          // Cell origin, measured from the bottom-left of letter paper.
-          const cellX = col * cellW;
-          const cellY = letterH - (row + 1) * cellH;
-
-          // Center the rotated page's bounding box inside the cell.
-          const rotatedW = drawH;
-          const rotatedH = drawW;
-
-          const x0 = cellX + (cellW - rotatedW) / 2;
-          const y0 = cellY + (cellH - rotatedH) / 2;
-
-          /*
-           * pdf-lib rotates around the translated origin.
-           *
-           * -90° maps the source page's top edge toward the right.
-           * +90° maps the source page's top edge toward the left.
-           *
-           * Therefore:
-           *   left column  -> -90° (top edge toward centerline)
-           *   right column -> +90° (top edge toward centerline)
-           *
-           * Compensate for the rotated bounding box in x/y so the
-           * entire page remains inside its intended cell.
-           */
-          const rotate = col === 0
-            ? L.degrees(-90)
-            : L.degrees(90);
-
-          const x = col === 0
-            ? x0
-            : x0 + rotatedW;
-
-          const y = col === 0
-            ? y0 + rotatedH
-            : y0;
-
-          imposedPage.drawPage(embedded, {
-            x,
-            y,
-            width: drawW,
-            height: drawH,
-            rotate
-          });
-        }
-      }
-    }
-  }
-
-  //out.setTitle('Octavo Imposition');
-
-  return out;
-}
-
-async function exportOctavoPDF() {
-  if (busy) return;
-  busy = true;
-
-  try {
-    const r = await prepare({ measurable: true });
-    const source = await renderPDF(r.root, r.geom);
-    const imposed = await imposeOctavo(source);
-
-    imposed.setTitle(
-      fileName().replace(/\.pdf$/, '') + ' — Octavo'
-    );
-
-    download(
-      await imposed.save(),
-      fileName().replace(/\.pdf$/, '') + '-octavo.pdf'
-    );
-
-    removeRoot();
-    removeStyle();
-    busy = false;
-  } catch (err) {
-    console.error('pdf-export octavo:', err);
-    removeRoot();
-    removeStyle();
-    busy = false;
-  }
-}
+  const exportPDF = () => runExport();
+  const exportImposedPDF = () => runExport('octavo');
 
   document.addEventListener('DOMContentLoaded', () => {
-    document.getElementById('savePdf').addEventListener('click', exportPDF);
-    document.getElementById('saveOctavoPdf').addEventListener('click', exportOctavoPDF);
-    
+    const b = document.querySelector(CFG.buttonSelector);
+    if (b) b.addEventListener('click', exportPDF);
+    const ib = document.querySelector(CFG.imposeButtonSelector);
+    if (ib) ib.addEventListener('click', exportImposedPDF);
   });
 
-  global.PagedPDF = { exportPDF: exportPDF, prepare: prepare, renderPDF: renderPDF, woffToSfnt: woffToSfnt, patchFullEmbed: patchFullEmbed, paginate: paginate, config: CFG };
+  global.PagedPDF = { exportPDF: exportPDF, exportImposedPDF: exportImposedPDF, imposePlan: imposePlan, prepare: prepare, renderPDF: renderPDF, woffToSfnt: woffToSfnt, patchFullEmbed: patchFullEmbed, paginate: paginate, config: CFG };
 })(window);
