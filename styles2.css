@@ -49,7 +49,7 @@
 
 @font-face {
   font-family: 'Blackletter';
-  src: url('KJV1611.woff2') format('woff2');
+  src: url('KJV1611.otf') format('opentype');
   font-weight: normal;
   font-display: swap;
   font-feature-settings:
