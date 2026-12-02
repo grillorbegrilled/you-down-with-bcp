@@ -713,6 +713,18 @@ const magnificat = `<p class="dropcap">MY soul doth magnify the Lord, * and my s
         He hath filled the hungry with good things; * and the rich he hath sent empty away.<br>
         He remembering his mercy hath holpen his servant Israel; * as he promised to our forefathers, Abraham and his seed, for ever.</p>`;
 
+const wilderness = `<p class="dropcap">THE wilderness and the solitary place shall be glad for them: * and the desert shall rejoice, and blossom as the rose.<br>
+2 It shall blossom abundantly, and rejoice even with joy and singing; * the glory of Lebanon shall be given unto it, the excellency of Carmel and Sharon, they shall see the glory of the Lᴏʀᴅ, and the excellency of our God.<br>
+3 Strengthen ye the weak hands, * and confirm the feeble knees.<br>
+4 Say to them that are of a fearful heart, Be strong, fear not: * behold, your God will come with vengeance, even God with a recompence; he will come and save you.<br>
+5 Then the eyes of the blind shall be opened, * and the ears of the deaf shall be unstopped.<br>
+6 Then shall the lame man leap as an hart, and the tongue of the dumb sing: * for in the wilderness shall waters break out, and streams in the desert.<br>
+7 And the parched ground shall become a pool, and the thirsty land springs of water: * in the habitation of dragons, where each lay, shall be grass with reeds and rushes.<br>
+8 And an highway shall be there, and a way, and it shall be called The way of holiness; * the unclean shall not pass over it; but it shall be for those: the wayfaring men, though fools, shall not err therein.<br>
+9 No lion shall be there, nor any ravenous beast shall go up thereon, * it shall not be found there; but the redeemed shall walk there:<br>
+10 And the ransomed of the Lᴏʀᴅ shall return, and come to Zion with songs and everlasting joy upon their heads: * they shall obtain joy and gladness, and sorrow and sighing shall flee away.</p>`;
+
+
 function getRandomPsalm() {
     const hour = new Date().getHours();
 
@@ -747,7 +759,7 @@ function getPsalm(lit, dow) {
         case "A3":
             if (dow === 3 && dow === 5 && dow === 6)
                 options.push(lxii, xcii, li);
-            else options.push(cxxx);
+            else options.push(cxxx, wilderness);
             break;
         case "A4": options.push(cii); break;
         case "JohnBaptist": options.push(xcviii, xcvi, benedictus); break;
@@ -867,7 +879,7 @@ function getSinglePsalm(lit) {
     switch (lit) {
         case "A1": return xlvi;
         case "A2": return cxix1;
-        case "A3": return cxxx;
+        case "A3": return wilderness;
         case "A4": return cii;
         case "JohnBaptist": return benedictus;
         case "LXX": return cxxi;
