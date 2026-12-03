@@ -98,7 +98,7 @@
                     <h1>Antiphon</h1>
                     <p><b><i>Sunday.</i></b> Our King and Saviour draweth nigh * O come, let us adore him.</p>
                     <div class='pb'></div>`;
-                else if (p.startsWith("#")) html += getHymnTexts(p.slice(1).split(",")).map(x => `<p class="dropcap">${x}</p>`).join("");
+                else if (p.startsWith("#")) html += (await getHymnTexts(p.slice(1).split(","))).map(x => `<p class="dropcap">${x}</p>`).join("");
                 else html += await getPrettyCanticle(p) || await getWeekHtml(p, "A1");
             }
 
