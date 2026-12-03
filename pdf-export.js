@@ -16,6 +16,8 @@
  *
  * Octavo imposition: PagedPDF.exportImposedPDF() (button #saveImposedPdf) lays the same tiny
  * pages onto 8.5x11in sheets, 8 per side, 16 per signature, no margins and no scaling.
+ * PagedPDF.exportImposed32PDF() (button #saveImposed32Pdf) does the same with 32-page
+ * signatures: two octavo sheets nested (outer: pp 1-8 + 25-32, inner: pp 9-24).
  *
  * Non-kp blocks (headings, images, unjustified paragraphs) are treated as unbreakable.
  * Drawn: text (font, size, colour, text-transform, kerning-free ligature/feature support
@@ -28,6 +30,7 @@
     contentSelector: '.content',
     buttonSelector: '#savePdf',
     imposeButtonSelector: '#saveImposedPdf',   // octavo-imposed 8.5x11 export, optional
+    impose32ButtonSelector: '#saveImposed32Pdf', // 32-page nested signatures, optional
     breakSelector: '.pb',   // element that forces a new page (e.g. <div class="pb"></div>)
     orphans: 2,          // min lines of a paragraph left at the bottom of a page
     widows: 2,           // min lines of a paragraph carried to the top of the next page
@@ -567,29 +570,44 @@
    * ---------------------------------------------------------------- */
 
   const SHEET_W = 8.5 * 72, SHEET_H = 11 * 72;   // US Letter, portrait, in pt
-  const SIG = 16;                                // tiny pages per signature
-  // Page numbers within one signature, [row][col], rows top to bottom, viewed in portrait.
+  const SIG = 16;                                // tiny pages per octavo sheet
+  // Page numbers within one sheet, [row][col], rows top to bottom, viewed in portrait.
   // Duplex, flip on long edge: back's left column sits behind front's right column.
   const OCTAVO = [
     [[8, 1], [9, 16], [12, 13], [5, 4]],         // front of sheet
     [[2, 7], [15, 10], [14, 11], [3, 6]]         // back of sheet
   ];
 
+  // Signature of k nested sheets = 16k pages. Sheet j (0 = outermost) holds the first and last
+  // 8 pages still unclaimed by the sheets outside it. Local sheet page p (1..16) -> signature page.
+  // k=1: identity. k=2: outer = 1-8 + 25-32, inner = 9-24.
+  const sigPage = (p, j, k) => p <= 8 ? 8 * j + p : SIG * (k - 1) + p - 8 * j;
+
   // total tiny pages -> array of sheet sides, each [4 rows][2 cols] of 0-based page index,
-  // or null for an empty slot. Two sides per signature; last signature padded with empties.
-  function imposePlan(total) {
-    const sigs = Math.max(1, Math.ceil(total / SIG));
+  // or null for an empty slot. Two sides per sheet, sheets in order outer -> inner per
+  // signature; the last signature is padded with empty slots.
+  function imposePlan(total, sheetsPerSig) {
+    const k = sheetsPerSig || 1, per = SIG * k;
+    const sigs = Math.max(1, Math.ceil(total / per));
     const sides = [];
     for (let s = 0; s < sigs; s++) {
-      for (const side of OCTAVO) {
-        sides.push(side.map(row => row.map(p => {
-          const n = s * SIG + p;
-          return n <= total ? n - 1 : null;
-        })));
+      for (let j = 0; j < k; j++) {
+        for (const side of OCTAVO) {
+          sides.push(side.map(row => row.map(p => {
+            const n = s * per + sigPage(p, j, k);
+            return n <= total ? n - 1 : null;
+          })));
+        }
       }
     }
     return sides;
   }
+
+  // layout name -> sheets per signature, file name suffix
+  const LAYOUTS = {
+    octavo:   { sheets: 1, suffix: ' (octavo)' },
+    octavo32: { sheets: 2, suffix: ' (octavo 32)' }
+  };
 
   async function renderPDF(root, geom, layout) {
     const L = global.PDFLib;
@@ -763,14 +781,14 @@
 
     const pageEls = Array.from(root.querySelectorAll('.pf-page'));
 
-    if (layout === 'octavo') {
+    if (LAYOUTS[layout]) {
       // Tiny pages lie on their side: cell is hpt wide x wpt tall, 2 cols x 4 rows = sheet.
       const cellW = hpt, cellH = wpt;
       if (Math.abs(2 * cellW - SHEET_W) > 0.5 || Math.abs(4 * cellH - SHEET_H) > 0.5) {
         throw new Error('octavo imposition needs 2.75in x 4.25in pages, got ' +
           (wpt / 72).toFixed(3) + 'in x ' + (hpt / 72).toFixed(3) + 'in');
       }
-      for (const grid of imposePlan(pageEls.length)) {
+      for (const grid of imposePlan(pageEls.length, LAYOUTS[layout].sheets)) {
         const sheet = pdf.addPage([SHEET_W, SHEET_H]);
         for (let r = 0; r < 4; r++) {
           for (let c = 0; c < 2; c++) {
@@ -832,12 +850,12 @@
     }
   }
 
-  // layout: undefined = one tiny page per PDF page, 'octavo' = imposed on 8.5x11 sheets
+  // layout: undefined = one tiny page per PDF page, else a key of LAYOUTS (imposed on 8.5x11 sheets)
   async function runExport(layout) {
     if (busy) return;
     busy = true;
     if (CFG.mode === 'print' && !layout) return printRoute();
-    const name = fileName(layout === 'octavo' ? ' (octavo)' : '');
+    const name = fileName(layout ? LAYOUTS[layout].suffix : '');
     try {
       const r = await prepare({ measurable: true });
       const pdf = await renderPDF(r.root, r.geom, layout);
@@ -863,13 +881,16 @@
 
   const exportPDF = () => runExport();
   const exportImposedPDF = () => runExport('octavo');
+  const exportImposed32PDF = () => runExport('octavo32');
 
   document.addEventListener('DOMContentLoaded', () => {
     const b = document.querySelector(CFG.buttonSelector);
     if (b) b.addEventListener('click', exportPDF);
     const ib = document.querySelector(CFG.imposeButtonSelector);
     if (ib) ib.addEventListener('click', exportImposedPDF);
+    const ib32 = document.querySelector(CFG.impose32ButtonSelector);
+    if (ib32) ib32.addEventListener('click', exportImposed32PDF);
   });
 
-  global.PagedPDF = { exportPDF: exportPDF, exportImposedPDF: exportImposedPDF, imposePlan: imposePlan, prepare: prepare, renderPDF: renderPDF, woffToSfnt: woffToSfnt, patchFullEmbed: patchFullEmbed, paginate: paginate, config: CFG };
+  global.PagedPDF = { exportPDF: exportPDF, exportImposedPDF: exportImposedPDF, exportImposed32PDF: exportImposed32PDF, imposePlan: imposePlan, prepare: prepare, renderPDF: renderPDF, woffToSfnt: woffToSfnt, patchFullEmbed: patchFullEmbed, paginate: paginate, config: CFG };
 })(window);
