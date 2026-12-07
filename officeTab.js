@@ -143,7 +143,7 @@ function getAdditionalPrayers(week, day, officeType) {
             result += `Blessèd Jesus, the only thing greater than the pain and anguish of your Passion was your mercy toward mankind, even to me. All this deserves more love than I have to give. Therefore, Lord, I beseech you to turn me all into love, and all my love into obedience, and let my obedience be without interruption. Make me to be something you delight in, that I may offer you all that I am, and all that I have. Clothe my soul in your garment, hide my sins in your wounds, and bury them in your grave, and then let me rise in the life of grace, and abide and grow in it, till I arrive at the kingdom of glory. Amen.<i>⸺Jeremy Taylor</i>`;
 
         //Grace
-        result += "<p>The grace of our Lord Jesus Christ, and the love of God, and the fellowship of the Holy Ghost, be with us all evermore. Amen.</p>";
+        result += (["A1", "A2", "A3", "A4"].includes(week)) ? "<p>The time is fulfilled, and the kingdom of God is at hand: repent ye, and believe the gospel.<i>⸺Mark 1:15</i></p>" : "<p>The grace of our Lord Jesus Christ, and the love of God, and the fellowship of the Holy Ghost, be with us all evermore. Amen.</p>";
 
     return result;
 }
