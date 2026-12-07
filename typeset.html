@@ -48,8 +48,7 @@
                 
         window.onload = async () => {
             let lit = "A1";
-            let week = "A1";
-            await getWeekHtml(lit, week);
+            await getWeekHtml(lit);
             await typesetText();
         };
 
@@ -62,12 +61,12 @@
                 return data[lit] ?? "";
         }
 
-        async function getWeekHtml(lit, week) {
+        async function getWeekHtml(lit) {
             const details = await getProper2(lit);
             var retval = `<img id="euchMarg" class="centerMarg">
                 <h1>${getDayName(lit)}</h1>
                 <div id="canticle">${getSinglePsalm(lit)}</div>
-                <p name="c" class="dropcap">${details.c + (lit === "A1") ? "" : "<br>&nbsp;<br>Almighty God, give us grace, &c."}</p>
+                <p name="c" class="dropcap">${details.c + ((lit === "A1") ? "" : "<br>&nbsp;<br>Almighty God, give us grace, &c.")}</p>
                 <h2 name="e_cit">${details.e.cit}</h2>
                 <p name="e_txt">${details.e.txt}</p>
                 <h2 name="g_cit">${details.g.cit}</h2>
@@ -111,7 +110,7 @@
     </script>
 </head>
 <body>
-    <input type="text" id="pages" value="A1 A2 A3 A4 Andrew Thomas #1,2,5,6,9,10,312,400,468,566,Thomas"></input><button onclick="generatePages()">Generate Pages</button>
+    <input type="text" id="pages" value="blank o A1 A2 A3 A4 Andrew Thomas br blank #1,2,5,6,9,10,312,400,468,566,Thomas"></input><button onclick="generatePages()">Generate Pages</button>
     <div class="content" id="content">
         <h1 id="nameOfTheDay"></h1>
         <img id="euchMarg" class="centerMarg">
