@@ -5,8 +5,7 @@ function getSentence(lit, officeType) {
           case "A2":
           case "A3":
           case "A4":
-            return getRandomSentence(["Repent ye, for the Kingdom of heaven is at hand.  <i>Matthew 3:2</i>",
-              "Prepare ye the way of the Lord, make straight in the desert a highway for our God.  <i>Isaiah 40:3</i>"]);
+            return ((new Date()).getDay() === 5) ? "Repent ye, for the Kingdom of heaven is at hand.  <i>Matthew 3:2</i>" : "Prepare ye the way of the Lord, make straight in the desert a highway for our God.  <i>Isaiah 40:3</i>";
             break;
           case "Xmas":
           case "Stephen":
