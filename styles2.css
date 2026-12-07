@@ -191,7 +191,7 @@ p.tl-done {
   font-size: 27pt;          /* 3 lines: 3 x 6.3pt = 18.9pt. Indent line count follows size automatically */
   line-height: 1;
   color: crimson;
-  margin: -5pt 0 0 0;     /* top right bottom left; right margin = gap to text */
+  margin: -4pt 0 0 0;     /* top right bottom left; right margin = gap to text */
   font-style: normal;
   font-weight: normal;
   text-transform: none;
