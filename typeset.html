@@ -90,15 +90,23 @@
                 if (p === "blank") html += "<div class='blankPage'></div>";
                 else if (p === "pb" ) html += "<div class='pb'></div>";
                 else if (p === "o") html += `<h1>Advent</h1>
-                    <p style="text-align: center; font-style: italic; margin-bottom: 0;">Morning Sentences.</p>
+                    <h2>Morning Prayer.</h2>
                     <p>Prepare ye the way of the Lord, make straight in the desert a highway for our God.<i>⸺Isaiah 40:3</i><br>
                     <b><i>Friday.</i></b> Repent ye, for the Kingdom of heaven is at hand. <i>⸺Matt. 3:2</i></p>
-                    <p style="text-align: center; font-style: italic; margin-bottom: 0;">Evening Sentence.</p>
-                    <p>Watch ye, for ye know not when the master of the house cometh, at even, or at midnight, or at the cock-crowing, or in the morning: lest coming suddenly he find you sleeping.<i>⸺Mark 13:35-36</i></p>
-                    <p style="text-align: center; font-style: italic; margin-bottom: 0;">Antiphon.</p>
-                    <p><b><i>Sunday.</i></b> Our King and Saviour draweth nigh * O come, let us adore him.</p>
-                    <p style="text-align: center; font-style: italic; margin-bottom: 0;">In place of the Grace.</p>
+                    
+                    <p>Our Father. <i>Psalm. Lesson.</i><br>
+                    I believe. <i>Collect.</i><br>
+                    O Lord, our heavenly Father. O God, who hast made.</p>
+                    
                     <p>The time is fulfilled, and the kingdom of God is at hand: repent ye, and believe the gospel.<i>⸺Mark 1:15</i></p>
+                    
+                    <h2>Morning Prayer.</h2>
+                    <p>Watch ye, for ye know not when the master of the house cometh, at even, or at midnight, or at the cock-crowing, or in the morning: lest coming suddenly he find you sleeping.<i>⸺Mark 13:35-36</i></p>
+
+                    <p>Our Father. <i>Psalm. Lesson.</i><br>
+                    O Lord, show thy mercy. <i>Collect.</i><br>
+                    O God, who art.</p>
+                    <p>The time is fulfilled.</p>
                     <div class='pb'></div>`;
                 else if (p.startsWith("#")) html += (await getHymnTexts(p.slice(1).split(","))).map(x => `<p class="dropcap">${x}</p>`).join("");
                 else html += await getPrettyCanticle(p) || await getWeekHtml(p);
@@ -111,7 +119,7 @@
     </script>
 </head>
 <body>
-    <input type="text" id="pages" value="blank o A1 A2 A3 A4 Andrew Thomas pb blank #1,2,5,6,9,10,312,400,468,566,Thomas"></input><button onclick="generatePages()">Generate Pages</button>
+    <input type="text" id="pages" value="blank o A1 A2 A3 A4 Andrew Thomas pb mag pb #1,2,5,6,9,10,312,400,468,566,Thomas"></input><button onclick="generatePages()">Generate Pages</button>
     <div class="content" id="content">
         <h1 id="nameOfTheDay"></h1>
         <img id="euchMarg" class="centerMarg">
