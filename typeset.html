@@ -74,8 +74,6 @@
                 <div id="additional-prayers"></div>`;
                 // Don't forget the proper preface where applicable.
 
-            if (lit === "A1") retval += `<p style="text-align: center; font-style: italic; margin-bottom: 0;">In place of the Grace.</p>
-                <p>The time is fulfilled, and the kingdom of God is at hand: repent ye, and believe the gospel.<i>⸺Mark 1:15</i></p>`;
             if (lit === "A3")
                 retval += `<h1>Winter Embertide</h1>
                 <p class="dropcap">O Almighty God, who hast committed to the hands of men the ministry of reconciliation; We humbly beseech thee, by the inspiration of thy Holy Spirit, to put it into the hearts of many to offer themselves for this ministry; that thereby mankind may be drawn to thy blessed kingdom; through Jesus Christ our Lord. Amen.</p>
@@ -91,13 +89,16 @@
             for (const p of pages) {
                 if (p === "blank") html += "<div class='blankPage'></div>";
                 else if (p === "pb" ) html += "<div class='pb'></div>";
-                else if (p === "o") html += `<h1>Sentences</h1>
-                    <p class='dropcap'>Prepare ye the way of the Lord, make straight in the desert a highway for our God.<i>⸺Isaiah 40:3</i><br>
+                else if (p === "o") html += `<h1>Advent</h1>
+                    <p style="text-align: center; font-style: italic; margin-bottom: 0;">Morning Sentences.</p>
+                    <p>Prepare ye the way of the Lord, make straight in the desert a highway for our God.<i>⸺Isaiah 40:3</i><br>
                     <b><i>Friday.</i></b> Repent ye, for the Kingdom of heaven is at hand. <i>⸺Matt. 3:2</i></p>
-                 
+                    <p style="text-align: center; font-style: italic; margin-bottom: 0;">Evening Sentence.</p>
                     <p>Watch ye, for ye know not when the master of the house cometh, at even, or at midnight, or at the cock-crowing, or in the morning: lest coming suddenly he find you sleeping.<i>⸺Mark 13:35-36</i></p>
-                    <h1>Antiphon</h1>
+                    <p style="text-align: center; font-style: italic; margin-bottom: 0;">Antiphon.</p>
                     <p><b><i>Sunday.</i></b> Our King and Saviour draweth nigh * O come, let us adore him.</p>
+                    <p style="text-align: center; font-style: italic; margin-bottom: 0;">In place of the Grace.</p>
+                    <p>The time is fulfilled, and the kingdom of God is at hand: repent ye, and believe the gospel.<i>⸺Mark 1:15</i></p>
                     <div class='pb'></div>`;
                 else if (p.startsWith("#")) html += (await getHymnTexts(p.slice(1).split(","))).map(x => `<p class="dropcap">${x}</p>`).join("");
                 else html += await getPrettyCanticle(p) || await getWeekHtml(p);
