@@ -6,7 +6,7 @@
  * - Each line rendered as block span; spaces stretched/shrunk with word-spacing, then
  *   corrected after render so right edge sits flush.
  * - Drop cap handled explicitly: absolutely positioned, first N lines indented,
- *   first line uppercase widths measured so breaking sees the real width.
+ *   opening words uppercased before measuring.
  * - Hyphenation: soft hyphens (&shy;) honoured. Plug a real hyphenator with
  *   KPTypeset.config.hyphenate = word => ['syl','la','bles'].
  */
@@ -20,7 +20,18 @@
     dashPenalty: 10,
     doubleHyphenDemerits: 3000,
     fitnessDemerits: 10000,
-    orphanPenalty: 300,          // discourage one-word last line
+    turnDemerits: 20000,         // cost of turning a line: squeeze first
+    shortTurnDemerits: 1e8,      // turnover too short (checked per <br> segment)
+    minTurnWords: 3,
+    minTurnFill: 0.25,           // of measure
+    squeeze: 1.5,                // x spaceShrink: spaces may drop to half width
+    turnIndentEm: 0.6,           // hanging indent for verse turnovers
+    punctDemerits: 3000,         // verse: break after , ; : . ! ?
+    midPhraseDemerits: 8000,     // verse: break anywhere else (asterisk costs 0)
+    minFillStar: 0.35,           // min first-line fill to break at asterisk
+    minFillPunct: 0.6,           // ... or at punctuation
+    openingWords: 3,             // caps after drop cap
+    openingWordsShort: 4,        // if first word is a single letter
     spaceStretch: 1 / 2,         // of natural space
     spaceShrink: 1 / 3,
     tolerances: [1, 1.5, 2.5, 4, Infinity],  // max adjustment ratio per pass
@@ -88,36 +99,51 @@
           const width = cw[i] - cw[s] + extra;
           const stretch = Y[i] - Y[s];
           const shrink = Z[i] - Z[s];
-          const avail = lineWidth(a.line);
+          const turned = a.pos >= 0 && items[a.pos].pen !== -Infinity;
+          const verse = !!(items[s] && items[s].verse);
+          const avail = lineWidth(a.line, turned && verse);
 
           let r;
           if (width < avail) r = stretch > 0 ? (avail - width) / stretch : Infinity;
           else if (width > avail) r = shrink > 0 ? (avail - width) / shrink : -Infinity;
           else r = 0;
 
-          if (r < -1) {                                       // too full: deactivate
+          if (r < -CFG.squeeze) {                             // too full: deactivate
             if (!overfull || r > overfull.r) overfull = { a: a, r: r };
             continue;
           }
           if (!forced) keep.push(a);
-          if (r > tol) continue;                              // too loose for this pass
+          if (r < -1 && !forced) continue;                    // squeeze only to finish a segment
 
-          const bad = 100 * Math.pow(Math.min(Math.abs(r), 50), 3);
+          const sense = it.t === 'g' ? (it.sense || 0) : 0;
+          const loose = verse && !forced && sense > 0 && r > 0 &&
+            width / avail >= (sense === 2 ? CFG.minFillStar : CFG.minFillPunct);
+          if (r > tol && !loose) continue;                    // too loose for this pass
+
+          let bad = loose ? 0 : 100 * Math.pow(Math.min(Math.abs(r), 50), 3);
+          if (forced && r < 0) bad = Math.min(bad, 100);
           let d = CFG.linePenalty + bad;
           d *= d;
+          if (verse && !forced && sense !== 2) d += sense ? CFG.punctDemerits : CFG.midPhraseDemerits;
+          if (forced && turned) {
+            let words = 1;
+            for (let j = s; j < i; j++) if (items[j].t === 'g' && !items[j].v) words++;
+            d += CFG.turnDemerits;
+            if (words < CFG.minTurnWords || width < CFG.minTurnFill * avail) d += CFG.shortTurnDemerits;
+          }
           if (pen > 0) d += pen * pen;
           else if (pen > -Infinity) d -= pen * pen;
           if (fl && a.fl) d += CFG.doubleHyphenDemerits;
-          const fit = r < -0.5 ? 0 : r <= 0.5 ? 1 : r <= 1 ? 2 : 3;
+          const fit = (forced || loose) ? 1 : r < -0.5 ? 0 : r <= 0.5 ? 1 : r <= 1 ? 2 : 3;
           if (Math.abs(fit - a.fit) > 1) d += CFG.fitnessDemerits;
           d += a.dem;
-          if (!best[fit] || d < best[fit].d) best[fit] = { d: d, a: a, r: r };
+          if (!best[fit] || d < best[fit].d) best[fit] = { d: d, a: a, r: r, loose: loose };
         }
 
         const fresh = [];
         for (let f = 0; f < 4; f++) {
           if (best[f]) {
-            fresh.push({ pos: i, line: best[f].a.line + 1, dem: best[f].d, fit: f, fl: fl, prev: best[f].a, r: best[f].r });
+            fresh.push({ pos: i, line: best[f].a.line + 1, dem: best[f].d, fit: f, fl: fl, prev: best[f].a, r: best[f].r, loose: best[f].loose });
           }
         }
         // last resort: unbreakable overlong word. Accept overfull line.
@@ -136,16 +162,19 @@
       if (!bestNode) return null;
 
       const out = [];
-      for (let a = bestNode; a && a.pos >= 0; a = a.prev) out.push({ pos: a.pos, r: a.r });
-      return out.reverse();
+      for (let a = bestNode; a && a.pos >= 0; a = a.prev) out.push({ pos: a.pos, r: a.r, loose: a.loose });
+      return { lines: out.reverse(), dem: bestNode.dem };
     }
 
     const t = CFG.tolerances;
+    let fallback = null;
     for (let p = 0; p < t.length; p++) {
       const res = run(t[p], p === t.length - 1);
-      if (res) return res;
+      if (!res) continue;
+      if (res.dem < CFG.shortTurnDemerits) return res.lines;
+      if (!fallback || res.dem < fallback.dem) fallback = res;
     }
-    return null;
+    return fallback && fallback.lines;
   }
 
   /* ------------------------------------------------------------------ *
@@ -246,11 +275,14 @@
           const l = last();
           if (!l || l.t === 'g' || isLinebreakEnd(l)) continue;
           const w = spaceW(el);
-          items.push({ t: 'g', w: w, y: w * CFG.spaceStretch, z: w * CFG.spaceShrink, path: seg.path });
+          const prev = l.t === 'b' ? l.node.data.slice(l.s, l.e) : '';
+          const sense = /\*$/.test(prev) ? 2 : /[,;:.!?][”’"')\]]*$/.test(prev) ? 1 : 0;
+          items.push({ t: 'g', w: w, y: w * CFG.spaceStretch, z: w * CFG.spaceShrink, sense: sense, path: seg.path });
           continue;
         }
 
         const word = m[2], base = m.index;
+        if (word[0] === '*' && last() && last().t === 'g') last().nb = true;
         const bps = breakpointsFor(word);
         const pieces = [];
         let start = 0;
@@ -278,13 +310,6 @@
 
     while (items.length && items[items.length - 1].t === 'g') items.pop();
     if (!items.some(i => i.t === 'b')) return null;
-
-    // Discourage a lonely last word.
-    let glues = 0, lastGlue = -1;
-    items.forEach((it, i) => { if (it.t === 'g' && !it.v) { glues++; lastGlue = i; } });
-    if (glues >= 2 && !isLinebreakEnd(items[lastGlue - 1])) {
-      items.splice(lastGlue, 0, { t: 'p', w: 0, pen: CFG.orphanPenalty });
-    }
 
     items.push({ t: 'g', w: 0, y: INF_STRETCH, z: 0, nb: true, v: true });
     items.push({ t: 'p', w: 0, pen: -Infinity });
@@ -331,6 +356,60 @@
     return line;
   }
 
+  // Uppercase only the opening words. The drop cap counts as part of word 1.
+  function capsOpening(p) {
+    const segs = [];
+    collect(p, [], segs);
+    const first = segs.find(g => g.node && g.node.data.length);
+    if (!first) return;
+    const single = /^[^\p{L}\p{N} \t\n\r\f]*([ \t\n\r\f]|$)/u.test(first.node.data);
+    const limit = single ? CFG.openingWordsShort : CFG.openingWords;
+    let count = 1, inWord = true;
+    for (const seg of segs) {
+      if (seg.br) { inWord = false; continue; }
+      const frag = document.createDocumentFragment();
+      for (const part of seg.node.data.split(/([ \t\n\r\f]+)/)) {
+        if (!part) continue;
+        const space = /^[ \t\n\r\f]+$/.test(part);
+        if (!space && !inWord) count++;
+        inWord = !space;
+        if (!space && count <= limit) {
+          const up = document.createElement('span');
+          up.className = 'tl-upper';
+          up.textContent = part.replace(/[ᴏʀᴅ]/g, c => ({ 'ᴏ': 'O', 'ʀ': 'R', 'ᴅ': 'D' })[c]);
+          frag.appendChild(up);
+        } else {
+          frag.appendChild(document.createTextNode(part));
+        }
+      }
+      seg.node.replaceWith(frag);
+      if (count > limit) break;
+    }
+  }
+
+  // Verse = pointed segment (*), or paragraph of several short <br> lines, or class="verse".
+  function markVerse(items, p, avail) {
+    const segs = [];
+    let a = 0, w = 0, star = false;
+    items.forEach((it, i) => {
+      if (it.t === 'b') {
+        w += it.w;
+        if (it.node.data.slice(it.s, it.e).includes('*')) star = true;
+      } else if (it.t === 'g' && !it.v) {
+        w += it.w;
+      } else if (it.t === 'p' && it.pen === -Infinity) {
+        segs.push({ a: a, b: i, w: w, star: star });
+        a = i + 1; w = 0; star = false;
+      }
+    });
+    const widths = segs.map(g => g.w).sort((x, y) => x - y);
+    const poem = p.classList.contains('verse') ||
+      (segs.length >= 4 && widths[widths.length >> 1] <= 1.25 * avail);
+    for (const g of segs) {
+      if (poem || g.star) for (let i = g.a; i <= g.b; i++) items[i].verse = true;
+    }
+  }
+
   function typesetParagraph(p) {
     // Restore pristine HTML if we typeset this one before, else remember current HTML.
     if (originals.has(p) && p.querySelector(':scope > .tl-line, :scope > .tl-dropcap')) {
@@ -354,7 +433,7 @@
 
     const saved = {
       ws: p.style.whiteSpace, ta: p.style.textAlign,
-      wsp: p.style.wordSpacing, tt: p.style.textTransform
+      wsp: p.style.wordSpacing
     };
     const bail = () => {
       p.innerHTML = originals.get(p);
@@ -388,6 +467,8 @@
       }
     }
 
+    if (cap) capsOpening(p);
+
     let items, res;
     try {
       p.style.whiteSpace = 'nowrap';
@@ -400,19 +481,16 @@
       if (!items) { p.style.whiteSpace = saved.ws; p.style.textAlign = saved.ta; p.style.wordSpacing = saved.wsp; return bail(); }
 
       for (const it of items) if (it.t === 'b') it.w = it.wu = measure(it.node, it.s, it.e);
-      if (cap) {
-        p.style.textTransform = 'uppercase';                   // first line is uppercase
-        for (const it of items) if (it.t === 'b') it.wu = measure(it.node, it.s, it.e);
-      }
     } finally {
       p.style.whiteSpace = saved.ws;
       p.style.textAlign = saved.ta;
       p.style.wordSpacing = saved.wsp;
-      p.style.textTransform = saved.tt;
     }
 
-    const lineWidth = i => avail0 - (i < dropLines ? capW : 0);
-    res = breakLines(items, lineWidth, !!cap);
+    markVerse(items, p, avail0);
+    const hang = parseFloat(cs.fontSize) * CFG.turnIndentEm;
+    const lineWidth = (i, indent) => avail0 - (i < dropLines ? capW : 0) - (indent ? hang : 0);
+    res = breakLines(items, lineWidth);
     if (!res) return bail();
 
     // ---- render lines
@@ -430,23 +508,26 @@
       let natural = hyph ? hyph.w : 0, count = 0, shrinkSum = 0;
       for (let i = s; i < br.pos; i++) {
         const it = items[i];
-        if (it.t === 'b') natural += (idx === 0 && cap) ? it.wu : it.w;
+        if (it.t === 'b') natural += it.w;
         else if (it.t === 'g' && !it.v) { natural += it.w; count++; shrinkSum += it.z; }
       }
 
       const el = buildLine(items, s, br.pos, hyph);
-      if (idx === 0 && cap) el.classList.add('tl-upper');
-      if (idx < dropLines && capW) el.style.marginLeft = capW + 'px';
+      const indent = idx > 0 && items[res[idx - 1].pos].pen !== -Infinity && !!(items[s] && items[s].verse);
+      const margin = (idx < dropLines ? capW : 0) + (indent ? hang : 0);
+      if (margin) el.style.marginLeft = margin + 'px';
 
-      const avail = lineWidth(idx);
+      const avail = lineWidth(idx, indent);
+      const ragged = forced || !!br.loose;                     // never stretched
+      const maxShrink = shrinkSum * (forced ? CFG.squeeze : 1);
       let ws = 0;
       if (count) {
         const extra = avail - natural;
-        ws = (forced && extra > 0) ? 0 : extra / count;
-        ws = Math.max(ws, -shrinkSum / count);
+        ws = (ragged && extra > 0) ? 0 : extra / count;
+        ws = Math.max(ws, -maxShrink / count);
         el.style.wordSpacing = ws + 'px';
       }
-      lines.push({ el: el, count: count, forced: forced, ws: ws, shrinkSum: shrinkSum, avail: avail });
+      lines.push({ el: el, count: count, ragged: ragged, ws: ws, maxShrink: maxShrink, avail: avail });
       p.appendChild(el);
       s = br.pos + 1;
     });
@@ -459,9 +540,9 @@
     lines.forEach((L, i) => {
       if (!L.count) return;
       const diff = L.avail - actual[i];
-      if (L.forced && diff > 0) return;
+      if (L.ragged && diff > 0) return;
       if (Math.abs(diff) < 0.01) return;
-      const ws = Math.max(L.ws + diff / L.count, -L.shrinkSum / L.count);
+      const ws = Math.max(L.ws + diff / L.count, -L.maxShrink / L.count);
       L.el.style.wordSpacing = ws + 'px';
     });
 
