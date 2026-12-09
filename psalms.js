@@ -156,7 +156,7 @@ const cxxx = `<h2>Psalm 130</h2>
 8 And he shall redeem Israel * from all his sins.</p>`;
 
 const cxliii = `<h2>Psalm 143</h2>
-<p class="dropcap">HEAR my prayer, O L<span style="font-variant: small-caps;">ORD</span>, and consider my desire; * hearken unto me for thy truth and righteousness’ sake.<br>
+<p class="dropcap">HEAR my prayer, O L<span class="smallcaps">ORD</span>, and consider my desire; * hearken unto me for thy truth and righteousness’ sake.<br>
 2 And enter not into judgment with thy servant; * for in thy sight shall no man living be justified.<br>
 3 For the enemy hath persecuted my soul; he hath smitten my life down to the ground; * he hath laid me in the darkness, as the men that have been long dead.<br>
 4 Therefore is my spirit vexed within me, * and my heart within me is desolate.<br>
@@ -233,7 +233,7 @@ const xcii = `<h2>Psalm 92</h2>
 
 //evensong
 const xcviii = `<h2>Psalm 98</h2>
-<p class="dropcap">O Sing unto the L<span style="font-variant: small-caps;">ord</span> a new song; * for he hath done marvellous things.<br>
+<p class="dropcap">O Sing unto the L<span class="smallcaps">ord</span> a new song; * for he hath done marvellous things.<br>
 2 With his own right hand, and with his holy arm, * hath he gotten himself the victory.<br>
 3 The Lᴏʀᴅ declared his salvation; * his righteousness hath he openly showed in the sight of the heathen.<br>
 4 He hath remembered his mercy and truth toward the house of Israel; * and all the ends of the world have seen the salvation of our God.<br>
@@ -326,7 +326,7 @@ const lxxxiv = `<h2>Psalm 84</h2>
 13 O Lᴏʀᴅ God of hosts, * blessed is the man that putteth his trust in thee.</p>`;
 
 const xcvi = `<h2>Psalm 96</h2>
-<p class="dropcap">O SING unto the L<span style="font-variant: small-caps;">ORD</span> a new song; * sing unto the Lᴏʀᴅ, all the whole earth.<br>
+<p class="dropcap">O SING unto the L<span class="smallcaps">ORD</span> a new song; * sing unto the Lᴏʀᴅ, all the whole earth.<br>
 2 Sing unto the Lᴏʀᴅ, and praise his Name; * be telling of his salvation from day to day.<br>
 3 Declare his honour unto the heathen, * and his wonders unto all peoples.<br>
 4 For the Lᴏʀᴅ is great, and cannot worthily be praised;* he is more to be feared than all gods.<br>
@@ -408,7 +408,7 @@ const cxix4 = `<h2>Psalm 119</h2>
 
 const cxix5 = `<h2>Psalm 119</h2>
 <p style='text-align: center; margin-bottom: 0;'>V.</p>
-<p class="dropcap">TEACH me, O L<span style="font-variant: small-caps;">ORD</span>, the way of thy statutes, * and I shall keep it unto the end.<br>
+<p class="dropcap">TEACH me, O L<span class="smallcaps">ORD</span>, the way of thy statutes, * and I shall keep it unto the end.<br>
 34 Give me understanding, and I shall keep thy law; * yea, I shall keep it with my whole heart.<br>
 35 Make me to go in the path of thy commandments; * for therein is my desire.<br>
 36 Incline my heart unto thy testimonies, * and not to covetousness.<br>
@@ -551,7 +551,7 @@ const cxix17 = `<h2>Psalm 119</h2>
 
 const cxix18 = `<h2>Psalm 119</h2>
 <p style='text-align: center; margin-bottom: 0;'>XVIII.</p>
-<p class="dropcap">RIGHTEOUS art thou, O L<span style="font-variant: small-caps;">ORD</span>; * and true are thy judgments.<br>
+<p class="dropcap">RIGHTEOUS art thou, O L<span class="smallcaps">ORD</span>; * and true are thy judgments.<br>
 138 The testimonies that thou hast commanded * are exceeding righteous and true.<br>
 139 My zeal hath even consumed me; * because mine enemies have forgotten thy words.<br>
 140 Thy word is tried to the uttermost, * and thy servant loveth it.<br>
@@ -634,7 +634,7 @@ const xxiii = `<h2>Psalm 23</h2>
 6 Surely thy loving-kindness and mercy shall follow me all the days of my life; * and I will dwell in the house of the Lᴏʀᴅ for ever.</p>`;
 
 const c = `<h2>Psalm 100</h2>
-<p class="dropcap">O BE joyful in the L<span style="font-variant: small-caps;">ORD</span>, all ye lands: * serve the Lᴏʀᴅ with gladness, and come before his presence with a song.<br>
+<p class="dropcap">O BE joyful in the L<span class="smallcaps">ORD</span>, all ye lands: * serve the Lᴏʀᴅ with gladness, and come before his presence with a song.<br>
 2 Be ye sure that the Lᴏʀᴅ he is God; it is he that hath made us, and not we ourselves; * we are his people, and the sheep of his pasture.<br>
 3 O go your way into his gates with thanksgiving, and into his courts with praise; * be thankful unto him, and speak good of his Name.<br>
 4 For the Lᴏʀᴅ is gracious, his mercy is everlasting; * and his truth endureth from generation to generation.</p>`;
@@ -678,7 +678,7 @@ const teDeum = `<p style='margin-bottom: 0;' class="dropcap">WE praise thee, O G
         O Lord, let thy mercy be upon us, as our trust is in thee.<br>
         O Lord, in thee have I trusted; let me never be confounded.</p>`;
 
-const thanksgiving = `<p class="dropcap">O PRAISE the L<span style="font-variant: small-caps;">ord</span>, for it is a good thing to sing praises unto our God; * yea, a joyful and pleasant thing it is to be thankful.<br>
+const thanksgiving = `<p class="dropcap">O PRAISE the L<span class="smallcaps">ord</span>, for it is a good thing to sing praises unto our God; * yea, a joyful and pleasant thing it is to be thankful.<br>
         The Lᴏʀᴅ doth build up Jerusalem, * and gather together the outcasts of Israel.<br>
         He healeth those that are broken in heart, * and giveth medicine to heal their sickness.<br>
         O sing unto the Lᴏʀᴅ with thanksgiving; * sing praises upon the harp unto our God:<br>
