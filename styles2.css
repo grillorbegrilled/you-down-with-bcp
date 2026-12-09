@@ -172,6 +172,19 @@ p.blackletterHymn {
     display: inline-block; 
 }
 
+ruby {
+  ruby-align: center;
+}
+
+rt {
+  font-size: 0.55em;
+  line-height: 0.8;
+}
+
+.smallcaps {
+    font-variant: small-caps;
+}
+
 /* Fallback (JS off / not yet typeset): browser drop cap */
 p.dropcap:not(.tl-done)::first-letter {
   font-family: "EBGInit" !important;
