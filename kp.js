@@ -358,14 +358,10 @@
 
   // Uppercase only the opening words. The drop cap counts as part of word 1.
   function capsOpening(p) {
-    // 4. Find first token containing an actual letter/number (ignores standalone dashes/quotes)
-    const firstMatch = p.textContent.match(/\S*[\p{L}\p{N}]\S*/u);
-    if (!firstMatch) return;
+    // Trim leading indentation/newlines and strip any hidden zero-width characters
+    const text = p.textContent.trimStart().replace(/[\u200B-\u200D\uFEFF\u00AD]/g, '');
   
-    // 3. Unicode-safe letter/number count
-    const cleanFirst = firstMatch[0].replace(/[^\p{L}\p{N}]/gu, '');
-    let limit = cleanFirst.length === 1 ? CFG.openingWords : CFG.openingWordsShort;
-  
+    let limit = text.search(/[ \p{P}]/u) === 1 || text.length === 1 ? CFG.openingWords : CFG.openingWordsShort;
     const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
     let node;
     let spanCleared = false;
