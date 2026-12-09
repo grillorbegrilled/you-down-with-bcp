@@ -185,7 +185,7 @@ rt {
   top: -0.22em;
   left: 50%;
   transform: translateX(-50%);
-  font-size: 0.6em;          /* Adjusted slightly since it now scales off ruby's 0.9em */
+  font-size: 0.5em;          /* Adjusted slightly since it now scales off ruby's 0.9em */
 }
 
 .smallcaps {
