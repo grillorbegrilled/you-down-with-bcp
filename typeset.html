@@ -94,10 +94,7 @@
                     <p>Prepare ye the way of the Lord, make straight in the desert a highway for our God.<i>⸺Isaiah 40:3</i><br>
                     <b><i>Friday.</i></b> Repent ye, for the Kingdom of heaven is at hand. <i>⸺Matthew 3:2</i></p>
                     
-                    <p>Our Father.<br>
-                    <i>Psalm. Lesson.</i><br>
-                    I believe.<br>
-                    <i>Collect.</i><br>
+                    <p>Lord’s Prayer. Psalm. Lesson. Creed. Collect<i> of the </i>Day.<br>
                     O Lord, our heavenly Father. O God, who hast made.</p>
                     
                     <p>The time is fulfilled, and the kingdom of God is at hand: repent ye, and believe the gospel.<i>—Mark 1:15</i></p>
@@ -105,13 +102,10 @@
                     <h2>Evening Prayer</h2>
                     <p>Watch ye, for ye know not when the master of the house cometh, at even, or at midnight, or at the cock-crowing, or in the morning: lest coming suddenly he find you sleeping.<i>⸺Mark 13:35-36</i></p>
 
-                    <p>Our Father.<br>
-                    <i>Canticle. Lesson.</i><br>
-                    O Lord, show thy mercy.<br>
-                    <i>Collect.</i><br>
-                    O God, who art.</p>
+                    <p>Lord’s Prayer. Canticle. Lesson. Suffrages. Collect.<br>
+                    O God, who art the author.</p>
                     <p>The time is fulfilled.</p>
-                    <div class='pb'></div>`;
+                    </div>`;
                 else if (p.startsWith("#")) html += (await getHymnTexts(p.slice(1).split(","))).map(x => `<p class="dropcap">${x}</p>`).join("");
                 else html += await getPrettyCanticle(p) || await getWeekHtml(p);
             }
@@ -123,7 +117,7 @@
     </script>
 </head>
 <body>
-    <input type="text" id="pages" value="blank o A1 A2 A3 A4 Andrew Thomas pb mag pb #1,2,5,6,9,10,312,400,468,566,Thomas"></input><button onclick="generatePages()">Generate Pages</button>
+    <input type="text" id="pages" value="blank o A1 A2 A3 A4 Andrew Thomas pb blank mag pb #1,2,5,6,9,10,312,400,468,566,Thomas"></input><button onclick="generatePages()">Generate Pages</button>
     <div class="content" id="content">
         <h1 id="nameOfTheDay"></h1>
         <img id="euchMarg" class="centerMarg">
