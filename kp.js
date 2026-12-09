@@ -359,9 +359,7 @@
   // Uppercase only the opening words. The drop cap counts as part of word 1.
   function capsOpening(p) {
     // Trim leading indentation/newlines and strip any hidden zero-width characters
-    const text = p.textContent.trimStart().replace(/[\u200B-\u200D\uFEFF\u00AD]/g, '');
-  console.log(p.textContent);
-    let limit = text.search(/[ \p{P}]/u) === 1 || text.length === 1 ? CFG.openingWords : CFG.openingWordsShort;
+    let limit = Math.abs(p.textContent.search(/[ \p{P}]/u)) === 1 ? CFG.openingWords : CFG.openingWordsShort;
     const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
     let node;
     let spanCleared = false;
