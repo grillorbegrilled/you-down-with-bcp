@@ -175,16 +175,15 @@ p.blackletterHymn {
 ruby {
   position: relative;
   display: inline-block;
-  line-height: 1; /* Keeps the ruby bounding box tightly matched to the font's em-square */
+  line-height: 1;
 }
 
 rt {
   position: absolute;
-  top: 0;
+  top: -0.22em;
   left: 50%;
   transform: translateX(-50%);
   font-size: 0.55em;
-  line-height: 1;
 }
 
 .smallcaps {
