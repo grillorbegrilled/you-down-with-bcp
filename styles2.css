@@ -182,11 +182,11 @@ ruby {
 
 rt {
   position: absolute;
-  bottom: 0.55em;            /* Positions from the baseline up, just above the x-height */
+  bottom: 1.55em;
   left: 50%;
   transform: translateX(-50%);
   font-size: 0.5em;
-  line-height: 1;            /* Removes extra vertical spacing inside the ruby text box */
+  line-height: 1;
 }
 
 .smallcaps {
