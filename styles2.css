@@ -182,7 +182,7 @@ ruby {
 
 rt {
   position: absolute;
-  bottom: 1.55em;
+  bottom: 1.45em;
   left: 50%;
   transform: translateX(-50%);
   font-size: 0.55em;
