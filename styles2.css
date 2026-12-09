@@ -175,17 +175,18 @@ p.blackletterHymn {
 ruby {
   position: relative;
   display: inline-block;
-  font-size: 0.9em;          /* Shrinks base letter slightly to create a gap */
+  font-size: 0.9em;
   line-height: 1;
-  vertical-align: baseline;  /* Keeps the smaller letter sitting on the text baseline */
+  vertical-align: baseline;
 }
 
 rt {
   position: absolute;
-  top: -0.22em;
+  bottom: 0.55em;            /* Positions from the baseline up, just above the x-height */
   left: 50%;
   transform: translateX(-50%);
-  font-size: 0.5em;          /* Adjusted slightly since it now scales off ruby's 0.9em */
+  font-size: 0.5em;
+  line-height: 1;            /* Removes extra vertical spacing inside the ruby text box */
 }
 
 .smallcaps {
