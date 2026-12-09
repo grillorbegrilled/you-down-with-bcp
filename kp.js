@@ -358,32 +358,51 @@
 
   // Uppercase only the opening words. The drop cap counts as part of word 1.
   function capsOpening(p) {
-    const segs = [];
-    collect(p, [], segs);
-    const first = segs.find(g => g.node && g.node.data.length);
-    if (!first) return;
-    const single = /^[^\p{L}\p{N} \t\n\r\f]*([ \t\n\r\f]|$)/u.test(first.node.data);
-    const limit = single ? CFG.openingWordsShort : CFG.openingWords;
-    let count = 1, inWord = true;
-    for (const seg of segs) {
-      if (seg.br) { inWord = false; continue; }
-      const frag = document.createDocumentFragment();
-      for (const part of seg.node.data.split(/([ \t\n\r\f]+)/)) {
-        if (!part) continue;
-        const space = /^[ \t\n\r\f]+$/.test(part);
-        if (!space && !inWord) count++;
-        inWord = !space;
-        if (!space && count <= limit) {
-          const up = document.createElement('span');
-          up.className = 'tl-upper';
-          up.textContent = part.replace(/[ᴏʀᴅ]/g, c => ({ 'ᴏ': 'O', 'ʀ': 'R', 'ᴅ': 'D' })[c]);
-          frag.appendChild(up);
-        } else {
-          frag.appendChild(document.createTextNode(part));
+    // 4. Find first token containing an actual letter/number (ignores standalone dashes/quotes)
+    const firstMatch = p.textContent.match(/\S*[\p{L}\p{N}]\S*/u);
+    if (!firstMatch) return;
+  
+    // 3. Unicode-safe letter/number count
+    const cleanFirst = firstMatch[0].replace(/[^\p{L}\p{N}]/gu, '');
+    let limit = cleanFirst.length === 1 ? CFG.openingWords : CFG.openingWordsShort;
+  
+    const walker = document.createTreeWalker(p, NodeFilter.SHOW_TEXT);
+    let node;
+    let spanCleared = false;
+    let prevEndedWithChar = false;
+  
+    while ((node = walker.nextNode()) && limit > 0) {
+      const val = node.nodeValue;
+      if (!val) continue;
+  
+      // 2. Treat em-dashes as word boundaries alongside whitespace
+      node.nodeValue = val.replace(/[^\s—]+/g, (token, offset) => {
+        // Ignore standalone punctuation tokens (e.g., opening "—" or "•")
+        if (!/[\p{L}\p{N}]/u.test(token)) return token;
+  
+        // 1. Don't double-count if a word was split across inline tags (e.g., <em>Un</em>real)
+        const isContinuation = offset === 0 && prevEndedWithChar;
+        if (!isContinuation) {
+          if (limit <= 0) return token;
+          limit--;
+        } else if (limit < 0) {
+          return token;
         }
-      }
-      seg.node.replaceWith(frag);
-      if (count > limit) break;
+  
+        // 5. Clear small-caps safely
+        if (!spanCleared) {
+          const span = node.parentElement?.closest('span[style*="small-caps"]');
+          if (span) {
+            span.style.fontVariant = 'normal';
+            span.style.fontVariantCaps = 'normal';
+            spanCleared = true;
+          }
+        }
+  
+        return token.toUpperCase();
+      });
+  
+      prevEndedWithChar = /[^\s—]$/.test(val);
     }
   }
 
