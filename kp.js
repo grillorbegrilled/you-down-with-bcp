@@ -385,7 +385,7 @@
   
         // 5. Clear small-caps safely
         if (!spanCleared) {
-          const span = node.parentElement?.closest('span[style*="small-caps"]');
+          const span = node.parentElement?.closest('span.smallcaps');
           if (span) {
             span.style.fontVariant = 'normal';
             span.style.fontVariantCaps = 'normal';
