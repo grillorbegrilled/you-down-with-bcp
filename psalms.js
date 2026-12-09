@@ -669,7 +669,6 @@ const teDeum = `<p style='margin-bottom: 0;' class="dropcap">WE praise thee, O G
         We believe that thou shalt come to be our Judge.<br>
         We therefore pray thee, help thy servants, whom thou hast redeemed with thy precious blood.<br>
         Make them to be numbered with thy Saints, in glory everlasting.</p>
-        <p style='text-align: center; margin-bottom: 0;'>✠&#9;✠&#9;✠</p>
         <p>O Lᴏʀᴅ, save thy people, and bless thine heritage.<br>
         Govern them and lift them up for ever.<br>
         Day by day we magnify thee;<br>
@@ -885,7 +884,7 @@ function getSinglePsalm(lit) {
         case "LXX": return cxxi;
         //case "LX":
         case "L": return xxiii;
-        case "Xmas": return teDeum;
+        //case "Xmas": return teDeum;
         case "X2": return cxi;
         case "Epiphany": return c;
         case "Easter": return paschaNostrum;
