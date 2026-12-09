@@ -173,12 +173,18 @@ p.blackletterHymn {
 }
 
 ruby {
-  ruby-align: center;
+  position: relative;
+  display: inline-block;
+  line-height: 1; /* Keeps the ruby bounding box tightly matched to the font's em-square */
 }
 
 rt {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
   font-size: 0.55em;
-  line-height: 0.8;
+  line-height: 1;
 }
 
 .smallcaps {
