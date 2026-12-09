@@ -147,6 +147,22 @@ p.blackletterHymn {
     /*vertical-align: middle;*/
 }
 
+.bigRed {
+    font-family: 'Uncial';
+    font-size: 18pt;
+    color: crimson;
+    line-height: 0;
+    /*vertical-align: middle;*/
+}
+
+.bigGreen {
+    font-family: 'Uncial';
+    font-size: 18pt;
+    color: green;
+    line-height: 0;
+    /*vertical-align: middle;*/
+}
+
 .blankPage {
     width: 1.75in;
     height: 3.25in;
