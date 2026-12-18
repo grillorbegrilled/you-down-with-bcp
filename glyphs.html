@@ -7,8 +7,7 @@
     /* 1. HARDCODE YOUR FONT PATH HERE */
     @font-face {
       font-family: 'TargetFont';
-      src: url('./KJV1611.otf') format('opentype');
-      /* src: url('./eb-garamond-regular.woff') format('woff'); */
+      src: url('./eb-garamond-regular.woff') format('woff'); 
     }
 
     body {
@@ -64,7 +63,7 @@
 
   <script>
     // 2. HARDCODE THE SAME FONT PATH HERE FOR PARSING
-    const FONT_URL = './KJV1611.otf';
+    const FONT_URL = './eb-garamond-regular.woff';
 
     async function loadWoffCharacters(url) {
       const status = document.getElementById('status');
