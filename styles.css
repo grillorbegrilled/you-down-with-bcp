@@ -220,3 +220,13 @@ p.dropcap::first-line {
     "rand" 1;
   text-align: right;
 }
+
+.crossfleuron {
+  display: block;
+  margin: 0 auto 1em auto;
+  height: 1lh;
+  background-image: url("images/crossfleuron.jpg");
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
