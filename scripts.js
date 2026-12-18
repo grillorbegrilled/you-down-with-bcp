@@ -47,7 +47,7 @@ element.style.backgroundPosition = 'top center';
         || feast === "AllSouls"
        ) {
         document.getElementById('gloria').style.display = "none";
-        document.getElementById('massCreed').style.display = "none";
+        //document.getElementById('massCreed').style.display = "none";
     }
     else if (['LXX', 'LX', 'L', 'AW', 'L1', 'L2', 'L3', 'L4', 'L5', 'Palm', 'HW-Mon', 'HW-Tue', 'HW-Wed', 'HW-Thu', 'GF', 'EE'].includes(week))
         document.getElementById('gloria').innerHTML = makeDropCap(`O SAVING Victim, open wide<br>
