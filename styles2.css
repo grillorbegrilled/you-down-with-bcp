@@ -264,3 +264,13 @@ p.tl-done {
 /* first/last child margins zeroed so gap to edge is exactly 0.5in */
 .content > :first-child { margin-top: 0; }
 .content > :last-child  { margin-bottom: 0; }
+
+.crossfleuron {
+  display: block;
+  margin: 0 auto 1em auto;
+  height: 1lh;
+  background-image: url("images/crossfleuron.jpg");
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+}
