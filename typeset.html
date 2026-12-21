@@ -110,7 +110,7 @@
                     <h2>Evening Prayer</h2>
                     <p>Watch ye, for ye know not when the master of the house cometh, at even, or at midnight, or at the cock-crowing, or in the morning: lest coming suddenly he find you sleeping.<i>⸺Mark 13:35-36</i></p>
                     <p>Lord’s Prayer. Canticle. Lesson. Suffrages. Collect.<br>
-                    O God, who art the author.</p>
+                    O God, from whom.</p>
                     <p>The time is fulfilled.</p>
                     </div>`;
                 else if (p.startsWith("#")) html += (await getHymnTexts(p.slice(1).split(","))).map(x => `<p class="dropcap">${x}</p>`).join("");
