@@ -648,7 +648,7 @@ Likewise reckon ye also yourselves to be dead indeed unto sin, * but alive unto 
 For since by man came death, * by man came also the resurrection of the dead.<br>
 For as in Adam all die, * even so in Christ shall all be made alive. <i>1 Cor. 15:20-22</i></p>`;
 
-const teDeum = `<p style='margin-bottom: 0;' class="dropcap">WE praise thee, O God; we acknowledge thee to be the Lord.<br>
+const teDeum = `<p class="dropcap">WE praise thee, O God; we acknowledge thee to be the Lord.<br>
         All the earth doth worship thee, the Father everlasting.<br>
         To thee all Angels cry aloud; the Heavens, and all the Powers therein;<br>
         To thee Cherubim and Seraphim continually do cry,<br>
@@ -669,7 +669,7 @@ const teDeum = `<p style='margin-bottom: 0;' class="dropcap">WE praise thee, O G
         We believe that thou shalt come to be our Judge.<br>
         We therefore pray thee, help thy servants, whom thou hast redeemed with thy precious blood.<br>
         Make them to be numbered with thy Saints, in glory everlasting.</p>
-        <p>O Lᴏʀᴅ, save thy people, and bless thine heritage.<br>
+        <p>O Lord, save thy people, and bless thine heritage.<br>
         Govern them and lift them up for ever.<br>
         Day by day we magnify thee;<br>
         And we worship thy Name ever, world without end.<br>
