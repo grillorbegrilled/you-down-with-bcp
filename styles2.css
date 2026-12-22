@@ -267,7 +267,7 @@ p.tl-done {
 
 .crossfleuron {
   display: block;
-  margin: 0 auto 0 auto;
+  margin: -1em auto 0 auto;
   height: 1lh;
   background-image: url("images/crossfleuron.jpg");
   background-size: contain;
