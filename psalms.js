@@ -884,7 +884,7 @@ function getSinglePsalm(lit) {
         case "LXX": return cxxi;
         //case "LX":
         case "L": return xxiii;
-        //case "Xmas": return teDeum;
+        case "Xmas": return teDeum;
         case "X2": return cxi;
         case "Epiphany": return c;
         case "Easter": return paschaNostrum;
