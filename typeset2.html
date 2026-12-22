@@ -69,8 +69,8 @@
                 <p name="e_txt" class="dropcap">${details.e.txt}</p>
                 <h2 name="g_cit">${details.g.cit}</h2>
                 <p name="g_txt" class="dropcap">${details.g.txt}</p>
-                <p name="c" class="dropcap">${details.c + ((lit === "Xmas" || lit === "Circ") ? "" : "<br>&nbsp;<br>Almighty God, who hast given, &c.")}</p>
-                <div id="additional-prayers"></div>`;
+                <p name="c" class="dropcap">${details.c + ((lit === "Xmas" || lit === "Circ" || lit === "X1") ? "" : "<br>&nbsp;<br>Almighty God, who hast given, &c.")}</p>
+                <div id="additional-prayers">${lit === "Circ" ? "<p style='margin-bottom: 0; text-align: center'>For the New Year.</p><p>O immortal Lord God, who inhabitest eternity, and hast brought thy servants to the beginning of another year: Pardon, we humbly beseech thee, our transgressions in the past, bless to us this New Year, and graciously abide with us all the days of our life; through Jesus Christ our Lord. Amen.</p>" : ""}</div>`;
                 // Don't forget the proper preface where applicable.
 
             return retval;
