@@ -21,7 +21,8 @@
  *
  * Non-kp blocks (headings, images, unjustified paragraphs) are treated as unbreakable.
  * Drawn: text (font, size, colour, text-transform, kerning-free ligature/feature support
- * via fontkit) and <img>. Not drawn: borders, backgrounds, rules.
+ * via fontkit), <img> and url() background images. Not drawn: borders, background colours,
+ * gradients, pseudo-element backgrounds, rules.
  */
 (function (global) {
   'use strict';
@@ -52,6 +53,30 @@
    * Measuring
    * ---------------------------------------------------------------- */
 
+  const BG_PROPS = ['backgroundImage', 'backgroundSize', 'backgroundPosition',
+                    'backgroundRepeat', 'backgroundOrigin', 'backgroundClip'];
+
+  // Computed url() background of an element as inline-style values, or null.
+  function backgroundOf(cs) {
+    if (!cs.backgroundImage.includes('url(')) return null;
+    const bg = {};
+    BG_PROPS.forEach(p => { bg[p] = cs[p]; });
+    return bg;
+  }
+
+  // Clones lose #id and .content-scoped rules, so write the background onto the clone.
+  function pinBackground(orig, clone) {
+    const bg = backgroundOf(getComputedStyle(orig));
+    if (!bg) return;
+    Object.assign(clone.style, bg);
+    const r = orig.getBoundingClientRect();
+    if (!orig.children.length && !orig.textContent.trim() && r.height) {   // picture-only box
+      clone.style.boxSizing = 'border-box';
+      clone.style.width = r.width + 'px';
+      clone.style.height = r.height + 'px';
+    }
+  }
+
   function readGeometry(content) {
     const cs = getComputedStyle(content);
     const r = content.getBoundingClientRect();
@@ -60,7 +85,7 @@
       b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0
     };
     return {
-      w: r.width, h: r.height, pad: pad,
+      w: r.width, h: r.height, pad: pad, bg: backgroundOf(cs),
       innerW: r.width - pad.l - pad.r,
       innerH: r.height - pad.t - pad.b
     };
@@ -79,7 +104,11 @@
       'width:' + geom.innerW + 'px;';
     for (const ch of content.childNodes) {
       const c = ch.cloneNode(true);
-      if (c.nodeType === 1) stripIds(c);
+      if (c.nodeType === 1) {
+        const from = [ch, ...ch.querySelectorAll('*')], to = [c, ...c.querySelectorAll('*')];
+        from.forEach((el, i) => pinBackground(el, to[i]));
+        stripIds(c);
+      }
       flow.appendChild(c);
     }
     document.body.appendChild(flow);
@@ -315,6 +344,8 @@
       page.style.width = geom.w + 'px';
       page.style.height = geom.h + 'px';
       page.style.padding = [geom.pad.t, geom.pad.r, geom.pad.b, geom.pad.l].map(v => v + 'px').join(' ');
+
+      if (geom.bg) Object.assign(page.style, geom.bg);     // background of .content itself
 
       let stack = [];
       const parentFor = path => {
@@ -566,6 +597,142 @@
   }
 
   /* ---------------------------------------------------------------- *
+   * CSS background images
+   * ---------------------------------------------------------------- */
+
+  // Split a CSS value on ',' or ' ', ignoring separators inside () and quotes.
+  function splitCss(str, sep) {
+    const out = [];
+    let depth = 0, quote = '', cur = '';
+    for (let i = 0; i < str.length; i++) {
+      const ch = str[i];
+      if (quote) {
+        if (ch === '\\') { cur += ch + str[++i]; continue; }
+        if (ch === quote) quote = '';
+      } else if (ch === '"' || ch === "'") quote = ch;
+      else if (ch === '(') depth++;
+      else if (ch === ')') depth--;
+      else if (ch === sep && !depth) { out.push(cur.trim()); cur = ''; continue; }
+      cur += ch;
+    }
+    out.push(cur.trim());
+    return out.filter(Boolean);
+  }
+
+  // "12px", "50%", "calc(100% - 10px)" -> px
+  function cssLen(v, ref) {
+    let sum = 0;
+    for (const m of v.matchAll(/([+-]\s+)?(-?[\d.]+(?:e-?\d+)?)(px|%)/g)) {
+      const n = parseFloat(m[2]) * (m[1] && m[1][0] === '-' ? -1 : 1);
+      sum += m[3] === '%' ? n / 100 * ref : n;
+    }
+    return sum;
+  }
+
+  async function loadImage(url) {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.src = url;
+    await img.decode();
+    return img;
+  }
+
+  // Canvas round trip handles GIF/WebP/SVG and EXIF rotation. JPEG stays JPEG (file size).
+  async function embedRaster(pdf, img, url, w, h) {
+    const c = document.createElement('canvas');
+    c.width = Math.round(w); c.height = Math.round(h);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const jpg = /^data:image\/jpe?g|\.jpe?g($|[?#])/i.test(url);
+    const blob = await new Promise(r => c.toBlob(r, jpg ? 'image/jpeg' : 'image/png', 0.92));
+    const bytes = await blob.arrayBuffer();
+    return jpg ? pdf.embedJpg(bytes) : pdf.embedPng(bytes);
+  }
+
+  // Draw the url() layers of one element, honouring size/position/repeat/origin/clip.
+  async function drawBackground(L, pdf, page, el, pr, geom, cache, warn) {
+    const cs = getComputedStyle(el);
+    if (!cs.backgroundImage.includes('url(')) return;
+    const r = el.getBoundingClientRect();
+    const px = p => parseFloat(cs[p]) || 0;
+    const box = kind => {                       // in px, relative to the tiny page
+      let x = r.left - pr.left, y = r.top - pr.top, w = r.width, h = r.height;
+      const inset = (t, rt, b, l) => { x += l; y += t; w -= l + rt; h -= t + b; };
+      if (kind !== 'border-box') {
+        inset(px('borderTopWidth'), px('borderRightWidth'), px('borderBottomWidth'), px('borderLeftWidth'));
+      }
+      if (kind === 'content-box') {
+        inset(px('paddingTop'), px('paddingRight'), px('paddingBottom'), px('paddingLeft'));
+      }
+      return { x: x, y: y, w: w, h: h };
+    };
+    const list = p => splitCss(cs[p], ',');
+    const images = list('backgroundImage'), sizes = list('backgroundSize'),
+      positions = list('backgroundPosition'), repeats = list('backgroundRepeat'),
+      origins = list('backgroundOrigin'), clips = list('backgroundClip');
+    const at = (a, i) => a[i % a.length];
+
+    for (let i = images.length - 1; i >= 0; i--) {          // last layer is at the bottom
+      const m = /^url\(\s*(["']?)([\s\S]*)\1\s*\)$/.exec(images[i]);
+      if (!m) continue;                                     // gradient etc.
+      const url = m[2].replace(/\\(["'\\])/g, '$1');
+      try {
+        const o = box(at(origins, i)), k = box(at(clips, i));
+        if (!(o.w > 0 && o.h > 0)) continue;
+        if (!cache.has('img|' + url)) cache.set('img|' + url, loadImage(url));
+        const img = await cache.get('img|' + url);
+        const iw = img.naturalWidth || o.w, ih = img.naturalHeight || o.h;
+
+        const size = at(sizes, i);
+        let tw = iw, th = ih;
+        if (size === 'cover' || size === 'contain') {
+          const f = (size === 'cover' ? Math.max : Math.min)(o.w / iw, o.h / ih);
+          tw = iw * f; th = ih * f;
+        } else {
+          const s = splitCss(size, ' '), sw = s[0] || 'auto', sh = s[1] || 'auto';
+          if (sw !== 'auto') { tw = cssLen(sw, o.w); th = sh !== 'auto' ? cssLen(sh, o.h) : tw * ih / iw; }
+          else if (sh !== 'auto') { th = cssLen(sh, o.h); tw = th * iw / ih; }
+        }
+        if (!(tw > 0 && th > 0)) continue;
+
+        const pos = splitCss(at(positions, i), ' ');
+        const x = o.x + cssLen(pos[0] || '0%', o.w - tw), y = o.y + cssLen(pos[1] || '0%', o.h - th);
+
+        // clip rectangle, also cut to the tiny page so imposed neighbours are not painted over
+        const x0 = Math.max(0, k.x), y0 = Math.max(0, k.y);
+        const x1 = Math.min(geom.w, k.x + k.w), y1 = Math.min(geom.h, k.y + k.h);
+        if (x1 <= x0 || y1 <= y0) continue;
+
+        // SVG is rasterised at 4x its drawn size, bitmaps keep their own resolution
+        const svg = /^data:image\/svg|\.svg($|[?#])/i.test(url);
+        const rw = svg ? tw * 4 : iw, rh = svg ? th * 4 : ih;
+        const key = 'emb|' + url + (svg ? '|' + Math.round(rw) + 'x' + Math.round(rh) : '');
+        if (!cache.has(key)) cache.set(key, embedRaster(pdf, img, url, rw, rh));
+        const emb = await cache.get(key);
+
+        const rep = at(repeats, i).split(' ');
+        const repX = rep[0] !== 'no-repeat' && rep[0] !== 'repeat-y';
+        const repY = rep[0] === 'repeat-y' || (rep[0] !== 'repeat-x' && (rep[1] || rep[0]) !== 'no-repeat');
+        const startX = repX ? x - Math.ceil((x - x0) / tw) * tw : x;
+        const startY = repY ? y - Math.ceil((y - y0) / th) * th : y;
+
+        const hpt = geom.h * PX2PT;
+        page.pushOperators(L.pushGraphicsState(),
+          L.rectangle(x0 * PX2PT, hpt - y1 * PX2PT, (x1 - x0) * PX2PT, (y1 - y0) * PX2PT),
+          L.clip(), L.endPath());
+        for (let ty = startY; ty < y1; ty += th) {
+          for (let tx = startX; tx < x1; tx += tw) {
+            page.drawImage(emb, { x: tx * PX2PT, y: hpt - (ty + th) * PX2PT,
+                                  width: tw * PX2PT, height: th * PX2PT });
+            if (!repX) break;
+          }
+          if (!repY) break;
+        }
+        page.pushOperators(L.popGraphicsState());
+      } catch (e) { warn('background image skipped: ' + url.slice(0, 100) + ' (' + e.message + ')'); }
+    }
+  }
+
+  /* ---------------------------------------------------------------- *
    * Octavo imposition (pure: page count -> sheets)
    * ---------------------------------------------------------------- */
 
@@ -687,6 +854,7 @@
     const styleOf = el => { if (!csCache.has(el)) csCache.set(el, getComputedStyle(el)); return csCache.get(el); };
     const setCache = new Map();
     const rng = document.createRange();
+    const bgCache = new Map();        // each background file is loaded and embedded once
 
     // Pieces of a word, one per visual line (normally just one).
     function pieces(tn, s, e) {
@@ -723,6 +891,11 @@
     // For imposition the caller sets a transform first, so nothing here knows about sheets.
     async function drawPageEl(page, pageEl) {
       const pr = pageEl.getBoundingClientRect();
+
+      // ---- background images first, so text lands on top (parents before children)
+      for (const el of [pageEl, ...pageEl.querySelectorAll('*')]) {
+        await drawBackground(L, pdf, page, el, pr, geom, bgCache, warnOnce);
+      }
 
       // ---- text
       const tw = document.createTreeWalker(pageEl, NodeFilter.SHOW_TEXT);
