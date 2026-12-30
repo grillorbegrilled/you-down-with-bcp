@@ -69,49 +69,16 @@ in our true native land with thee.`);
     document.getElementById('addlPrayers').innerHTML = getAddlPrayers(liturgicalDay);
 }
 
-async function getProper2(liturgicalDay) {
-    const adventEpi = new Set([
-      "A1", "A2", "A3", "A4",
-      "Xmas", "X1", "Stephen", "JohnEvangelist", "Innocents", "Circ", "Epiphany",
-      "E1", "E2", "E3", "E4", "E5", "E6"
-    ]);
+async function getProper2(liturgicalDay) => ceg[liturgicalDay];
 
-    const lxxWhitsun = new Set([
-      "LXX", "LX", "L", "AW",
-      "L1", "L2", "L3", "L4", "L5",
-      "Palm", "GF", "EE",
-      "HW-Mon", "HW-Tue", "HW-Wed", "HW-Thu",
-      "Easter", "EasterMon", "EasterTue",
-      "Ea1", "Ea2", "Ea3", "Ea4", "Ea5",
-      "Ascension", "Asc1",
-      "Whitsun", "Whitmon", "WhitTue"
-    ]);
-
-    const trinity = new Set([
-      "SNBA", "Trinity",
-      "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10",
-      "T11", "T12", "T13", "T14", "T15", "T16", "T17", "T18", "T19", "T20",
-      "T21", "T22", "T23", "T24", "T25", "T26"
-    ]);
-
-    const custom = new Set(["Patrick", "Joseph", "SuperWesleyBros", "ElizabethII", "WeddingAnniversary", "MaryMagdalene", "Transfiguration", "Hugh"]);
-
-    if (adventEpi.has(liturgicalDay)) return getProperFromFile(liturgicalDay, "./ceg/advent-epi.json");
-    else if (lxxWhitsun.has(liturgicalDay)) return getProperFromFile(liturgicalDay, "./ceg/lxx-whitsun.json");
-    else if (trinity.has(liturgicalDay)) return getProperFromFile(liturgicalDay, "./ceg/trinity.json");
-    else if (liturgicalDay === "IndependenceDay" || liturgicalDay === "ThanksgivingDay") return getProperFromFile(liturgicalDay, "./ceg/nationaldays-us.json");
-    else if (custom.has(liturgicalDay)) return getProperFromFile(liturgicalDay, "./ceg/custom-festivals.json");
-    else return getProperFromFile(liturgicalDay, "./ceg/1928festivals.json");
-}
-
-async function getProperFromFile(liturgicalDay, filePath) {
+/*async function getProperFromFile(liturgicalDay, filePath) {
         const response = await fetch(filePath);
         if (!response.ok) {
             throw new Error("Network response was not ok");
         }
         const data = await response.json();
         return data[liturgicalDay]; // Return the actual value for the liturgicalDay or an empty string if not found
-}
+}*/
 
 function synthCollects(cotd, week) {
     //TODO commemoration
