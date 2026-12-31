@@ -1,4 +1,4 @@
-async function getHymns2(liturgicalDay) {
+function getHymns2(liturgicalDay) {
   var day = liturgicalDay;
   switch (day) {
     case "T25":
@@ -25,32 +25,10 @@ async function getHymns2(liturgicalDay) {
       break;
   }
 
-  const nums = await getHymnNumbers(day);
-  const items = await getHymnTexts(nums);
+  const nums = hymndirectory[day].map(x => x.number) ?? []
+  const items = (nums ?? []).flatMap(x => hymntexts[x] === undefined ? [] : [hymntexts[x]]) ?? [];
   var result = "";
   if (items) result = items.map(item => `<p class="dropcap">${item}</p>`).join("");//<p style='text-align: center;'>✠&#9;✠&#9;✠</p>");
 
   return {"hymns": result, "multiple": items.length > 1};
-}
-
-async function getHymnNumbers(liturgicalDay) {
-  var filePath = `./hymns/hymndirectory.json`;
-  
-  const response = await fetch(filePath);
-  if (!response.ok) {
-      throw new Error("Network response was not ok");
-  }
-  const data = await response.json();
-  return data[liturgicalDay].map(x => x.number) ?? [];
-}
-
-async function getHymnTexts(numbers) {
-  var filePath = `./hymns/hymntexts.json`;
-  
-  const response = await fetch(filePath);
-  if (!response.ok) {
-      throw new Error("Network response was not ok");
-  }
-  const data = await response.json();
-  return (numbers ?? []).flatMap(x => data[x] === undefined ? [] : [data[x]]) ?? [];
 }
