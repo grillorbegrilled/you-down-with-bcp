@@ -9,7 +9,7 @@ function displayEventDetails() {
     if (euchMarg) document.getElementById("euchMarg").src = euchMarg;
     else document.getElementById("euchMarg").style.display = "none";
 
-    getProper2(liturgicalDay).then(details => {
+    let details = getProper2(liturgicalDay);
     document.getElementById('nameOfTheDay').textContent = `${getDayName(liturgicalDay)}`;
     const collect = synthCollects(details.c, week);
     if (collect.includes("</p><p>")) for (let e of document.getElementsByName('c_h')) e.textContent = 'The Collects';
@@ -18,9 +18,6 @@ function displayEventDetails() {
     for (let e of document.getElementsByName('e_txt')) e.textContent = details.e.txt;
     for (let e of document.getElementsByName('g_cit')) e.textContent = `${details.g.cit}`;
     for (let e of document.getElementsByName('g_txt')) e.textContent = details.g.txt;
-}).catch(error => {
-    for (let e of document.getElementsByName('e_txt')) e.innerHTML = makeP(error.message);
-});
 
     if (isFast(now)) document.getElementById('fastDayLabel').textContent = "FAST.";
 
@@ -31,14 +28,12 @@ element.style.backgroundImage = `url("${getTopImage(liturgicalDay, now.getMonth(
 element.style.backgroundRepeat = 'no-repeat';
 element.style.backgroundPosition = 'top center';
     let hymns = "";
-    getHymns2(liturgicalDay).then(x => {
-        hymns = x;
+        hymns = getHymns2(liturgicalDay);
     
         if (hymns) {
             if (hymns.multiple) document.getElementById('hymn-title').textContent = "Hymns";
             document.getElementById('hymn').innerHTML = hymns.hymns;
         }
-    });
     document.getElementById('preface').innerHTML = getPreface(liturgicalDay, now.getMonth(), now.getDate(), now.getDay());
 
     if (!feast && now.getDay() > 0 
@@ -69,7 +64,7 @@ in our true native land with thee.`);
     document.getElementById('addlPrayers').innerHTML = getAddlPrayers(liturgicalDay);
 }
 
-async function getProper2(liturgicalDay) => ceg[liturgicalDay];
+const getProper2 = (liturgicalDay) => ceg[liturgicalDay];
 
 /*async function getProperFromFile(liturgicalDay, filePath) {
         const response = await fetch(filePath);
@@ -106,7 +101,6 @@ function getSeasonalCollect(week) {
         case "Stephen":
         case "JohnEvangelist":
         case "Innocents":
-        case "X1":
             return "Almighty God, who hast given us thy only-begotten Son to take our nature upon him, and as at this time to be born of a pure Virgin; Grant that we being regenerate, and made thy children by adoption and grace, may daily be renewed by thy Holy Spirit; through the same our Lord Jesus Christ, who liveth and reigneth with thee and the same Spirit, ever one God, world without end. Amen.";
             break;
         case "AW":
